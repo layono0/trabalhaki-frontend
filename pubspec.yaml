@@ -39,6 +39,11 @@ dependencies:
   http: ^1.6.0
   shared_preferences: ^2.5.5
   intl: ^0.20.3
+  stomp_dart_client: ^3.0.1
+  flutter_webrtc: ^1.7.0
+  permission_handler: ^13.0.2
+  flutter_secure_storage: ^11.2.0
+  cached_network_image: ^4.0.7
 
 dev_dependencies:
   flutter_test:

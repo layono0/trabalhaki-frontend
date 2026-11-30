@@ -7,6 +7,9 @@ String friendlyErrorMessage(
 }) {
   if (error is ApiException) {
     final msg = error.message.trim();
+    if (error.code == 'PROFANITY_DETECTED' && msg.isNotEmpty) {
+      return msg;
+    }
     if (msg.isNotEmpty &&
         !msg.startsWith('Exception:') &&
         !msg.contains('SocketException') &&

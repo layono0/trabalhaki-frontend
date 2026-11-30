@@ -5,9 +5,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/candidate_certificate.dart';
 import '../../models/candidate_profile.dart';
 import '../../services/api_service.dart';
+import '../../services/viacep_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/demo_certificates.dart';
 import '../../utils/error_messages.dart';
+import '../../utils/profanity_filter.dart';
+import '../../widgets/cached_avatar_image.dart';
+import '../../widgets/smart_skill_input.dart';
 
 const List<String> _brazilStates = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS',
@@ -386,14 +390,11 @@ class _ProfileTabState extends State<ProfileTab> {
                       color: AppColors.ink,
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: candidate.avatarUrl != null
-                        ? Image.network(
-                            candidate.avatarUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) =>
-                                _buildAvatarFallback(candidate.name),
-                          )
-                        : _buildAvatarFallback(candidate.name),
+                    child: CachedAvatarImage(
+                      url: candidate.avatarUrl,
+                      fit: BoxFit.cover,
+                      fallback: _buildAvatarFallback(candidate.name),
+                    ),
                   ),
                   Semantics(
                     button: true,
@@ -928,12 +929,13 @@ class _EditCandidateProfileScreenState
   late final TextEditingController _salaryCtrl;
   late final TextEditingController _expCtrl;
   late final TextEditingController _eduCtrl;
+  late final TextEditingController _cepCtrl;
   late final TextEditingController _cityCtrl;
-  late final TextEditingController _newSkillCtrl;
 
   late String _selectedModality;
   late String _selectedContract;
   String? _selectedState;
+  String? _cepStatus;
   late List<String> _skills;
   bool _saving = false;
   String? _saveError;
@@ -955,8 +957,8 @@ class _EditCandidateProfileScreenState
       text: p.experienceYears > 0 ? p.experienceYears.toString() : '',
     );
     _eduCtrl = TextEditingController(text: p.education);
+    _cepCtrl = TextEditingController();
     _cityCtrl = TextEditingController(text: p.city);
-    _newSkillCtrl = TextEditingController();
 
     _selectedModality =
         ['REMOTE', 'HYBRID', 'ONSITE'].contains(p.preferredModality)
@@ -979,26 +981,38 @@ class _EditCandidateProfileScreenState
     _salaryCtrl.dispose();
     _expCtrl.dispose();
     _eduCtrl.dispose();
+    _cepCtrl.dispose();
     _cityCtrl.dispose();
-    _newSkillCtrl.dispose();
     super.dispose();
   }
 
-  void _addSkill([String? value]) {
-    final text = (value ?? _newSkillCtrl.text).trim();
+  void _addSkill(String value) {
+    final text = value.trim();
     if (text.isEmpty) return;
     if (!_skills.any((s) => s.toLowerCase() == text.toLowerCase())) {
       setState(() {
         _skills.add(text);
-        _newSkillCtrl.clear();
       });
-    } else {
-      _newSkillCtrl.clear();
     }
   }
 
   Future<void> _save() async {
     if (_saving) return;
+
+    final profanityChecks = <(String, String)>[
+      (_nameCtrl.text, 'nome'),
+      (_roleCtrl.text, 'cargo desejado'),
+      (_areaCtrl.text, 'área'),
+      (_eduCtrl.text, 'formação'),
+      (_cityCtrl.text, 'cidade'),
+    ];
+    for (final (value, label) in profanityChecks) {
+      if (containsProfanity(value)) {
+        setState(() => _saveError = profanityErrorMessage(label));
+        return;
+      }
+    }
+
     setState(() {
       _saving = true;
       _saveError = null;
@@ -1026,11 +1040,12 @@ class _EditCandidateProfileScreenState
       if (mounted) {
         Navigator.of(context).pop(res);
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
-          _saveError =
-              'Não foi possível salvar. Seus dados foram mantidos; tente novamente.';
+          _saveError = (e is ApiException && e.code == 'PROFANITY_DETECTED')
+              ? e.message
+              : 'Não foi possível salvar. Seus dados foram mantidos; tente novamente.';
         });
       }
     } finally {
@@ -1095,19 +1110,35 @@ class _EditCandidateProfileScreenState
                   const SizedBox(height: 12),
                   TextField(
                     controller: _nameCtrl,
-                    decoration: const InputDecoration(labelText: 'Nome completo'),
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: 'Nome completo',
+                      errorText: containsProfanity(_nameCtrl.text)
+                          ? profanityErrorMessage('nome')
+                          : null,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _roleCtrl,
-                    decoration:
-                        const InputDecoration(labelText: 'Cargo desejado'),
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: 'Cargo desejado',
+                      errorText: containsProfanity(_roleCtrl.text)
+                          ? profanityErrorMessage('cargo desejado')
+                          : null,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _areaCtrl,
-                    decoration:
-                        const InputDecoration(labelText: 'Área de atuação'),
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: 'Área de atuação',
+                      errorText: containsProfanity(_areaCtrl.text)
+                          ? profanityErrorMessage('área')
+                          : null,
+                    ),
                   ),
                   const SizedBox(height: 24),
 
@@ -1146,6 +1177,40 @@ class _EditCandidateProfileScreenState
                   const SizedBox(height: 24),
 
                   _sectionTitle('3. Localização e formato'),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _cepCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'CEP (opcional — preenche cidade e UF)',
+                      hintText: '00000-000',
+                      helperText: _cepStatus,
+                    ),
+                    onChanged: (val) async {
+                      final digits = val.replaceAll(RegExp(r'\D'), '');
+                      if (digits.length == 8) {
+                        setState(() => _cepStatus = 'Consultando CEP...');
+                        final addr = await ViaCepService.lookupCep(digits);
+                        if (!mounted) return;
+                        if (addr != null) {
+                          setState(() {
+                            if (addr.city.isNotEmpty) {
+                              _cityCtrl.text = addr.city;
+                            }
+                            if (_brazilStates.contains(addr.state)) {
+                              _selectedState = addr.state;
+                            }
+                            _cepStatus =
+                                'Localização preenchida via ViaCEP (${addr.city}, ${addr.state}).';
+                          });
+                        } else {
+                          setState(() => _cepStatus = null);
+                        }
+                      } else if (_cepStatus != null) {
+                        setState(() => _cepStatus = null);
+                      }
+                    },
+                  ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -1219,44 +1284,12 @@ class _EditCandidateProfileScreenState
 
                   _sectionTitle('4. Competências'),
                   const SizedBox(height: 10),
-                  if (_skills.isNotEmpty) ...[
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _skills
-                          .map(
-                            (skill) => Chip(
-                              label: Text(
-                                skill,
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                              deleteIcon: const Icon(LucideIcons.x, size: 14),
-                              onDeleted: () =>
-                                  setState(() => _skills.remove(skill)),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _newSkillCtrl,
-                          decoration: const InputDecoration(
-                            hintText: 'Adicionar competência (ex: Flutter)',
-                          ),
-                          onSubmitted: _addSkill,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton.filledTonal(
-                        tooltip: 'Adicionar competência',
-                        icon: const Icon(LucideIcons.plus, size: 20),
-                        onPressed: _addSkill,
-                      ),
-                    ],
+                  SmartSkillInput(
+                    selectedSkills: _skills,
+                    onAddSkill: _addSkill,
+                    onRemoveSkill: (skill) =>
+                        setState(() => _skills.remove(skill)),
+                    searchSkills: (q) => widget.api.searchSkills(q),
                   ),
                 ],
               ),

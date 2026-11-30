@@ -24,6 +24,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>O Trabalhaki utiliza a câmera para chamadas de vídeo com recrutadores após o match.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>O Trabalhaki utiliza o microfone para chamadas de voz e vídeo com recrutadores após o match.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

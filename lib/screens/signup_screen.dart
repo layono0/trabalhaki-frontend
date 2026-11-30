@@ -4,6 +4,7 @@ import '../models/candidate_profile.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/error_messages.dart';
+import '../utils/profanity_filter.dart';
 
 class SignupScreen extends StatefulWidget {
   final void Function(String role) onSuccess;
@@ -46,6 +47,15 @@ class _SignupScreenState extends State<SignupScreen> {
 
     if (name.isEmpty || email.isEmpty || password.isEmpty) {
       setState(() => _errorMessage = 'Por favor, preencha todos os campos obrigatórios.');
+      return;
+    }
+
+    if (containsProfanity(name)) {
+      setState(() => _errorMessage = profanityErrorMessage('nome'));
+      return;
+    }
+    if (containsProfanity(desiredRole)) {
+      setState(() => _errorMessage = profanityErrorMessage('cargo desejado'));
       return;
     }
 
@@ -179,9 +189,13 @@ class _SignupScreenState extends State<SignupScreen> {
               TextField(
                 controller: _nameController,
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
                   hintText: 'ex: Ana Silva',
-                  prefixIcon: Icon(LucideIcons.user, size: 20),
+                  prefixIcon: const Icon(LucideIcons.user, size: 20),
+                  errorText: containsProfanity(_nameController.text)
+                      ? profanityErrorMessage('nome')
+                      : null,
                 ),
               ),
               const SizedBox(height: 18),
@@ -225,10 +239,14 @@ class _SignupScreenState extends State<SignupScreen> {
               TextField(
                 controller: _desiredRoleController,
                 textInputAction: TextInputAction.done,
+                onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _isLoading ? null : _handleRegister(),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'ex: Desenvolvedor Flutter, Designer UX',
-                  prefixIcon: Icon(LucideIcons.briefcase, size: 20),
+                  prefixIcon: const Icon(LucideIcons.briefcase, size: 20),
+                  errorText: containsProfanity(_desiredRoleController.text)
+                      ? profanityErrorMessage('cargo desejado')
+                      : null,
                 ),
               ),
               const SizedBox(height: 14),

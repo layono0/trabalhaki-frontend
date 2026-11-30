@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/app_theme.dart';
+import 'cached_avatar_image.dart';
 
 class OpportunityTile extends StatelessWidget {
   final String title;
@@ -41,11 +42,10 @@ class OpportunityTile extends StatelessWidget {
                 width: 44,
                 height: 44,
                 color: AppColors.gray100,
-                child: Image.network(
-                  logo,
+                child: CachedAvatarImage(
+                  url: logo,
                   fit: BoxFit.cover,
-                  excludeFromSemantics: true,
-                  errorBuilder: (_, _, _) => const Icon(
+                  fallback: const Icon(
                     LucideIcons.building,
                     color: AppColors.textSecondary,
                   ),

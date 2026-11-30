@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:fluttertrabalhaki/models/auth_user.dart';
 import 'package:fluttertrabalhaki/models/candidate_certificate.dart';
 import 'package:fluttertrabalhaki/models/job.dart';
@@ -295,6 +296,56 @@ void main() {
 
       final message = ApiService.instance.extractErrorMessage(response);
       expect(message, "CNPJ inválido estruturalmente");
+    });
+
+    test('SkillSuggestion and ResolvedSkill deserialization and API search/resolve', () async {
+      final mockClient = MockClient((request) async {
+        if (request.url.path.endsWith('/skills/search')) {
+          return http.Response(
+            jsonEncode([
+              {
+                "id": 3,
+                "canonicalName": "JavaScript",
+                "category": "TECH",
+                "usageCount": 14,
+                "matchedAlias": "JS",
+                "matchType": "ALIAS_EXACT",
+              }
+            ]),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        if (request.url.path.endsWith('/skills/resolve')) {
+          return http.Response(
+            jsonEncode([
+              {
+                "input": "SAC",
+                "id": 25,
+                "canonicalName": "Atendimento ao Cliente",
+                "category": "SERVICE",
+                "matchedAlias": "SAC",
+                "createdNew": false,
+                "resolutionType": "EXACT_ALIAS",
+              }
+            ]),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response('{}', 404);
+      });
+
+      final api = ApiService.withClient(mockClient);
+      final suggestions = await api.searchSkills('JS');
+      expect(suggestions, hasLength(1));
+      expect(suggestions.first.canonicalName, 'JavaScript');
+      expect(suggestions.first.matchedAlias, 'JS');
+
+      final resolved = await api.resolveSkills(['SAC']);
+      expect(resolved, hasLength(1));
+      expect(resolved.first.canonicalName, 'Atendimento ao Cliente');
+      expect(resolved.first.createdNew, false);
     });
   });
 }

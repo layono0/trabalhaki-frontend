@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/job.dart';
 import '../theme/app_theme.dart';
+import 'cached_avatar_image.dart';
 
 enum SwipeDirection { left, right }
 
@@ -320,11 +321,10 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
                               width: 48,
                               height: 48,
                               color: AppColors.surfaceMuted,
-                              child: Image.network(
-                                job.logo,
+                              child: CachedAvatarImage(
+                                url: job.logo,
                                 fit: BoxFit.cover,
-                                excludeFromSemantics: true,
-                                errorBuilder: (_, _, _) => const Icon(
+                                fallback: const Icon(
                                   LucideIcons.building,
                                   color: AppColors.textSecondary,
                                 ),

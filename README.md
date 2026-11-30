@@ -4,7 +4,7 @@ Aplicativo mobile em **Flutter & Dart** voltado para candidatos da plataforma **
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-393BE7?style=flat-square)](https://flutter.dev/)
 [![Dart](https://img.shields.io/badge/Dart-3.x-12152E?style=flat-square)](https://dart.dev/)
-[![Tests](https://img.shields.io/badge/Flutter%20Test-30%20testes%20aprovados-0F6B3A?style=flat-square)](https://docs.flutter.dev/testing)
+[![Tests](https://img.shields.io/badge/Flutter%20Test-42%20testes%20aprovados-0F6B3A?style=flat-square)](https://docs.flutter.dev/testing)
 
 ---
 
@@ -21,7 +21,7 @@ Aplicativo mobile em **Flutter & Dart** voltado para candidatos da plataforma **
 ## Principais Funcionalidades
 
 - **Boas-Vindas e Identidade Unificada:** tela de apresentação com a marca oficial Trabalhaki e prévia real de cartão de vaga destacando salário aberto e compatibilidade.
-- **Cadastro Ágil e Login Autenticado:** criação de conta de candidato com poucos campos obrigatórios, login via JWT + Refresh Token persistido em `SharedPreferences`, alternância de visibilidade de senha e redirecionamento orientativo caso uma empresa tente acessar o app mobile.
+- **Cadastro Ágil e Login Autenticado:** criação de conta de candidato com poucos campos obrigatórios, login via JWT + Refresh Token armazenados com segurança em `flutter_secure_storage`, cache de imagens com `cached_network_image`, alternância de visibilidade de senha e redirecionamento orientativo caso uma empresa tente acessar o app mobile.
 - **Descoberta de Vagas por Swipe (`VagasTab`):** cartões interativos com gestos de arrastar (`Passar` / `Tenho interesse`), botão de desfazer último descarte, filtros combináveis (modalidade, estado/UF e salário mínimo) e recuperação resiliente de falhas de rede.
 - **Detalhes Transparentes e Compatibilidade Explicada (`JobDetailModal`):** faixa salarial em destaque sem truncamento, requisitos, benefícios e detalhamento ponto a ponto dos 5 critérios da pontuação (habilidades, experiência, salário, modalidade e localização).
 - **Aba de Curtidas (`CurtidasTab`):** acompanhamento das vagas em que o candidato demonstrou interesse unilateral (vagas encerradas pela empresa são removidas automaticamente).
@@ -89,10 +89,10 @@ flutter test
 ## Qualidade e Testes Automatizados
 
 - **Análise Estática:** `flutter analyze` com 0 erros e 0 alertas.
-- **Testes Automatizados (30/30 aprovados):**
-  - `api_service_test.dart`: desserialização de modelos e contratos da API.
-  - `vagas_swipe_test.dart`: swipes consecutivos sem travamento do deck.
-  - `match_modal_test.dart`: exibição, fechamento e ação pós-match.
-  - `job_detail_modal_test.dart`: detalhamento de compatibilidade explicada.
-  - `discovery_recovery_test.dart`: resiliência a falhas de rede, filtros persistentes, desfazer descarte, bloqueio de input no chat antes da 1ª mensagem da empresa, preservação de rascunhos e recuperação de formulário de perfil.
-  - `widget_test.dart`: inicialização do app e transição da splash screen.
+- **Testes Automatizados (42/42 aprovados):** inclui `api_service_test.dart`, `vagas_swipe_test.dart`, `match_modal_test.dart`, `job_detail_modal_test.dart`, `discovery_recovery_test.dart`, `smart_skill_input_test.dart`, `profanity_filter_test.dart`, `realtime_call_test.dart`, `phase4_quality_test.dart` e `widget_test.dart`.
+
+### Como Testar Localmente (Tags, Moderação, ViaCEP e WebRTC)
+
+1. **Tag Input & ViaCEP:** em **Editar Perfil Profissional**, digite um CEP válido (ex.: `01001-000`) para preencher Cidade/UF via ViaCEP e digite `JS` ou `ReactJS` no campo de competências para ver a sugestão semântica.
+2. **Filtro Anti-Xingamento:** digite `p.u.t.a` ou `c@r@lh0` no cadastro, perfil ou chat para ver o `errorText` imediato sem apagar o rascunho.
+3. **Chat Tempo Real & Chamada WebRTC:** abra uma conversa em que a empresa já enviou a primeira mensagem e toque nos ícones de voz ou vídeo no topo do chat para iniciar ou receber chamadas Web ↔ Flutter.

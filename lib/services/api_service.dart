@@ -8,12 +8,15 @@ import '../models/candidate_certificate.dart';
 import '../models/candidate_profile.dart';
 import '../models/company_profile.dart';
 import '../models/job.dart';
+import '../models/skill_suggestion.dart';
+import 'secure_token_storage.dart';
 
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
+  final String? code;
 
-  ApiException(this.message, {this.statusCode});
+  ApiException(this.message, {this.statusCode, this.code});
 
   @override
   String toString() => message;
@@ -38,6 +41,7 @@ class ApiService {
   /// An isolated transport for tests and local previews.
   ApiService.withClient(http.Client client) : _client = client;
   final http.Client _client;
+  final SecureTokenStorage _tokenStorage = SecureTokenStorage();
 
   String _baseUrl = _defaultBaseUrl();
   String? _accessToken;
@@ -64,8 +68,16 @@ class ApiService {
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
     _baseUrl = prefs.getString('custom_base_url') ?? _defaultBaseUrl();
-    _accessToken = prefs.getString('jwt_access_token');
-    _refreshToken = prefs.getString('jwt_refresh_token');
+    _accessToken = await _tokenStorage.readAccessToken() ?? prefs.getString('jwt_access_token');
+    _refreshToken = await _tokenStorage.readRefreshToken() ?? prefs.getString('jwt_refresh_token');
+    if (_accessToken != null || _refreshToken != null) {
+      await _tokenStorage.saveTokens(
+        accessToken: _accessToken,
+        refreshToken: _refreshToken,
+      );
+      await prefs.remove('jwt_access_token');
+      await prefs.remove('jwt_refresh_token');
+    }
 
     final userJson = prefs.getString('current_user_json');
     if (userJson != null) {
@@ -107,6 +119,17 @@ class ApiService {
   // AUTHENTICATION
   // ==========================================
 
+  Future<void> _persistSessionTokens() async {
+    await _tokenStorage.saveTokens(
+      accessToken: _accessToken,
+      refreshToken: _refreshToken,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    if (_currentUser != null) {
+      await prefs.setString('current_user_json', jsonEncode(_currentUser!.toJson()));
+    }
+  }
+
   Future<AuthUser> login(String email, String password) async {
     final url = Uri.parse('$_baseUrl/auth/login');
     try {
@@ -128,20 +151,11 @@ class ApiService {
 
         final userMap = data['user'] as Map<String, dynamic>;
         _currentUser = AuthUser.fromJson(userMap);
-
-        final prefs = await SharedPreferences.getInstance();
-        if (_accessToken != null) {
-          await prefs.setString('jwt_access_token', _accessToken!);
-        }
-        if (_refreshToken != null) {
-          await prefs.setString('jwt_refresh_token', _refreshToken!);
-        }
-        await prefs.setString('current_user_json', jsonEncode(_currentUser!.toJson()));
+        await _persistSessionTokens();
 
         return _currentUser!;
       } else {
-        final err = _extractErrorMessage(response);
-        throw ApiException(err, statusCode: response.statusCode);
+        throw _buildHttpException(response);
       }
     } catch (e) {
       if (e is ApiException) rethrow;
@@ -171,20 +185,11 @@ class ApiService {
 
         final userMap = data['user'] as Map<String, dynamic>;
         _currentUser = AuthUser.fromJson(userMap);
-
-        final prefs = await SharedPreferences.getInstance();
-        if (_accessToken != null) {
-          await prefs.setString('jwt_access_token', _accessToken!);
-        }
-        if (_refreshToken != null) {
-          await prefs.setString('jwt_refresh_token', _refreshToken!);
-        }
-        await prefs.setString('current_user_json', jsonEncode(_currentUser!.toJson()));
+        await _persistSessionTokens();
 
         return _currentUser!;
       } else {
-        final err = _extractErrorMessage(response);
-        throw ApiException(err, statusCode: response.statusCode);
+        throw _buildHttpException(response);
       }
     } catch (e) {
       if (e is ApiException) rethrow;
@@ -217,20 +222,11 @@ class ApiService {
 
         final userMap = data['user'] as Map<String, dynamic>;
         _currentUser = AuthUser.fromJson(userMap);
-
-        final prefs = await SharedPreferences.getInstance();
-        if (_accessToken != null) {
-          await prefs.setString('jwt_access_token', _accessToken!);
-        }
-        if (_refreshToken != null) {
-          await prefs.setString('jwt_refresh_token', _refreshToken!);
-        }
-        await prefs.setString('current_user_json', jsonEncode(_currentUser!.toJson()));
+        await _persistSessionTokens();
 
         return _currentUser!;
       } else {
-        final err = _extractErrorMessage(response);
-        throw ApiException(err, statusCode: response.statusCode);
+        throw _buildHttpException(response);
       }
     } catch (e) {
       if (e is ApiException) rethrow;
@@ -259,16 +255,7 @@ class ApiService {
         if (data['user'] != null) {
           _currentUser = AuthUser.fromJson(data['user'] as Map<String, dynamic>);
         }
-        final prefs = await SharedPreferences.getInstance();
-        if (_accessToken != null) {
-          await prefs.setString('jwt_access_token', _accessToken!);
-        }
-        if (_refreshToken != null) {
-          await prefs.setString('jwt_refresh_token', _refreshToken!);
-        }
-        if (_currentUser != null) {
-          await prefs.setString('current_user_json', jsonEncode(_currentUser!.toJson()));
-        }
+        await _persistSessionTokens();
         return true;
       }
     } catch (_) {}
@@ -303,6 +290,7 @@ class ApiService {
     _accessToken = null;
     _refreshToken = null;
     _currentUser = null;
+    await _tokenStorage.clearTokens();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('jwt_access_token');
     await prefs.remove('jwt_refresh_token');
@@ -539,7 +527,7 @@ class ApiService {
         final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
         return ChatMessage.fromJson(data, currentUserId: _currentUser?.id);
       }
-      throw ApiException(_extractErrorMessage(response), statusCode: response.statusCode);
+      throw _buildHttpException(response);
     } catch (e) {
       if (e is ApiException) rethrow;
       throw ApiException('Erro ao enviar mensagem: $e');
@@ -577,7 +565,7 @@ class ApiService {
         final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
         return CandidateProfile.fromJson(data);
       }
-      throw ApiException(_extractErrorMessage(response), statusCode: response.statusCode);
+      throw _buildHttpException(response);
     } catch (e) {
       if (e is ApiException) rethrow;
       throw ApiException('Falha ao atualizar perfil: $e');
@@ -680,6 +668,57 @@ class ApiService {
   }
 
   // ==========================================
+  // SKILLS (SEARCH & NORMALIZATION)
+  // ==========================================
+
+  Future<List<SkillSuggestion>> searchSkills(String query, {int limit = 10}) async {
+    final uri = Uri.parse('$_baseUrl/skills/search').replace(
+      queryParameters: {
+        'q': query.trim(),
+        'limit': limit.toString(),
+      },
+    );
+    try {
+      final response = await _client
+          .get(uri, headers: _headers(needsAuth: false))
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(response.bodyBytes)) as List;
+        return list
+            .map((e) => SkillSuggestion.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+      throw ApiException(_extractErrorMessage(response), statusCode: response.statusCode);
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw ApiException('Falha ao buscar competências: $e');
+    }
+  }
+
+  Future<List<ResolvedSkill>> resolveSkills(List<String> skills) async {
+    final url = Uri.parse('$_baseUrl/skills/resolve');
+    try {
+      final response = await _client
+          .post(
+            url,
+            headers: _headers(),
+            body: jsonEncode({'skills': skills}),
+          )
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode == 200) {
+        final list = jsonDecode(utf8.decode(response.bodyBytes)) as List;
+        return list
+            .map((e) => ResolvedSkill.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+      throw ApiException(_extractErrorMessage(response), statusCode: response.statusCode);
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw ApiException('Falha ao normalizar competências: $e');
+    }
+  }
+
+  // ==========================================
   // COMPANY PROFILE
   // ==========================================
 
@@ -698,11 +737,34 @@ class ApiService {
     }
   }
 
+  ApiException _buildHttpException(http.Response response) {
+    return ApiException(
+      _extractErrorMessage(response),
+      statusCode: response.statusCode,
+      code: _extractErrorCode(response),
+    );
+  }
+
+  String? _extractErrorCode(http.Response response) {
+    try {
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      if (body is Map && body['code'] != null) {
+        return body['code'].toString();
+      }
+    } catch (_) {}
+    return null;
+  }
+
   // Helper
   String extractErrorMessage(http.Response response) {
     try {
       final body = jsonDecode(utf8.decode(response.bodyBytes));
       if (body is Map) {
+        if (body['code']?.toString() == 'PROFANITY_DETECTED' &&
+            body['message'] != null &&
+            body['message'].toString().trim().isNotEmpty) {
+          return body['message'].toString();
+        }
         if (body['validationErrors'] != null && body['validationErrors'] is Map) {
           final valErrors = body['validationErrors'] as Map;
           if (valErrors.isNotEmpty) {
