@@ -130,7 +130,7 @@ class _MatchModalState extends State<MatchModal>
     super.dispose();
   }
 
-  Widget _buildCandidateMiniCard() {
+  Widget _buildCandidateMiniCard(AppPalette colors) {
     final photo = widget.candidatePhoto;
     final name = widget.candidateName?.trim().isNotEmpty == true
         ? widget.candidateName!.trim()
@@ -143,9 +143,9 @@ class _MatchModalState extends State<MatchModal>
         width: 142,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(AppRadii.md),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: colors.border),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.16),
@@ -164,7 +164,7 @@ class _MatchModalState extends State<MatchModal>
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: AppColors.ink,
+                    color: colors.isDark ? colors.primary : AppColors.ink,
                     borderRadius: BorderRadius.circular(AppRadii.sm),
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -197,10 +197,10 @@ class _MatchModalState extends State<MatchModal>
                     widget.job.compatibilityScore != null
                         ? '${widget.job.compatibilityScore}%'
                         : 'Perfil',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.secondaryText,
+                      color: colors.secondaryText,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -212,20 +212,20 @@ class _MatchModalState extends State<MatchModal>
               name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
-                color: AppColors.ink,
+                color: colors.heading,
               ),
             ),
             const SizedBox(height: 2),
-            const Text(
+            Text(
               'Candidato',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11,
-                color: AppColors.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
           ],
@@ -329,6 +329,7 @@ class _MatchModalState extends State<MatchModal>
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Material(
       color: Colors.transparent,
       child: Center(
@@ -336,12 +337,12 @@ class _MatchModalState extends State<MatchModal>
           margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           constraints: const BoxConstraints(maxWidth: 380),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(AppRadii.lg),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: colors.border),
             boxShadow: [
               BoxShadow(
-                color: AppColors.ink.withValues(alpha: 0.22),
+                color: Colors.black.withValues(alpha: colors.isDark ? 0.55 : 0.22),
                 blurRadius: 24,
                 offset: const Offset(0, 12),
               ),
@@ -355,7 +356,7 @@ class _MatchModalState extends State<MatchModal>
                 // Top Ink Celebration Stage (matches Web MatchCelebrationModal)
                 Container(
                   width: double.infinity,
-                  color: AppColors.ink,
+                  color: colors.ink,
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
                   child: Stack(
                     children: [
@@ -404,7 +405,7 @@ class _MatchModalState extends State<MatchModal>
                                   children: [
                                     SlideTransition(
                                       position: _leftCardSlide,
-                                      child: _buildCandidateMiniCard(),
+                                      child: _buildCandidateMiniCard(colors),
                                     ),
                                     const SizedBox(width: 10),
                                     SlideTransition(
@@ -423,7 +424,7 @@ class _MatchModalState extends State<MatchModal>
                                       borderRadius:
                                           BorderRadius.circular(AppRadii.md),
                                       border: Border.all(
-                                        color: AppColors.ink,
+                                        color: colors.ink,
                                         width: 3,
                                       ),
                                     ),
@@ -457,43 +458,43 @@ class _MatchModalState extends State<MatchModal>
                   ),
                 ),
 
-                // Light Surface Body & Honest Candidate CTAs
+                // Surface Body & Honest Candidate CTAs
                 Padding(
                   padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
+                      Text(
                         'É um Match!',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
+                          color: colors.heading,
                           letterSpacing: -0.5,
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text.rich(
                         TextSpan(
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                             height: 1.45,
                           ),
                           children: [
                             const TextSpan(text: 'Você e '),
                             TextSpan(
                               text: widget.job.company,
-                              style: const TextStyle(
-                                color: AppColors.ink,
+                              style: TextStyle(
+                                color: colors.heading,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             const TextSpan(text: ' têm interesse mútuo na vaga '),
                             TextSpan(
                               text: widget.job.title,
-                              style: const TextStyle(
-                                color: AppColors.ink,
+                              style: TextStyle(
+                                color: colors.heading,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -510,15 +511,15 @@ class _MatchModalState extends State<MatchModal>
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceMuted,
+                          color: colors.surfaceMuted,
                           borderRadius: BorderRadius.circular(AppRadii.sm),
                         ),
-                        child: const Text(
+                        child: Text(
                           'No Trabalhaki, a empresa envia a primeira mensagem para abrir o chat.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                             height: 1.35,
                           ),
                         ),

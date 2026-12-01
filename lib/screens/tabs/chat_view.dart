@@ -16,6 +16,7 @@ import '../call_screen.dart';
 class ChatView extends StatefulWidget {
   final MatchItem match;
   final VoidCallback onBack;
+  final Future<void> Function()? onDeleteMatch;
   final ApiService? api;
   final String initialDraft;
   final ValueChanged<String>? onDraftChanged;
@@ -24,6 +25,7 @@ class ChatView extends StatefulWidget {
     super.key,
     required this.match,
     required this.onBack,
+    this.onDeleteMatch,
     this.api,
     this.initialDraft = '',
     this.onDraftChanged,
@@ -54,6 +56,38 @@ class _ChatViewState extends State<ChatView> {
 
   /// Candidates can only reply after the company sends the first message.
   bool get _awaitingCompanyFirstMessage => _messages.isEmpty;
+  bool get _isClosed => widget.match.isClosed;
+  bool get _isMessagingBlocked => widget.match.isMessagingBlocked;
+
+  Future<void> _confirmDeleteConversation() async {
+    if (!_isClosed || widget.onDeleteMatch == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Excluir conversa encerrada?'),
+        content: Text(
+          'A conversa com ${widget.match.company} na vaga "${widget.match.title}" será removida permanentemente.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: ctx.colors.error,
+              foregroundColor: ctx.colors.isDark ? AppColors.ink : Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await widget.onDeleteMatch?.call();
+    }
+  }
 
   @override
   void initState() {
@@ -241,19 +275,23 @@ class _ChatViewState extends State<ChatView> {
 
   @override
   Widget build(BuildContext context) {
-    final inputBlocked = _isLoading || _isSending || _awaitingCompanyFirstMessage;
+    final colors = context.colors;
+    final primaryAccent = colors.isDark ? colors.accent : colors.primary;
+    final inputBlocked =
+        _isLoading || _isSending || _awaitingCompanyFirstMessage || _isMessagingBlocked;
+    final callsBlocked = _awaitingCompanyFirstMessage || _isMessagingBlocked;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.background,
       body: SafeArea(
         child: Column(
           children: [
             // Top Bar
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(bottom: BorderSide(color: AppColors.border)),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(bottom: BorderSide(color: colors.border)),
               ),
               child: Row(
                 children: [
@@ -269,17 +307,17 @@ class _ChatViewState extends State<ChatView> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceMuted,
+                      color: colors.surfaceMuted,
                       borderRadius: BorderRadius.circular(AppRadii.md),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: colors.border),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: CachedAvatarImage(
                       url: widget.match.logo,
                       fit: BoxFit.cover,
-                      fallback: const Icon(
+                      fallback: Icon(
                         LucideIcons.building,
-                        color: AppColors.textSecondary,
+                        color: colors.textSecondary,
                         size: 22,
                       ),
                     ),
@@ -293,10 +331,10 @@ class _ChatViewState extends State<ChatView> {
                       children: [
                         Text(
                           widget.match.company,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
+                            color: colors.heading,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -304,9 +342,9 @@ class _ChatViewState extends State<ChatView> {
                         const SizedBox(height: 2),
                         Text(
                           widget.match.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -319,11 +357,9 @@ class _ChatViewState extends State<ChatView> {
                     icon: Icon(
                       LucideIcons.phone,
                       size: 18,
-                      color: _awaitingCompanyFirstMessage
-                          ? AppColors.textHint
-                          : AppColors.primary,
+                      color: callsBlocked ? colors.textHint : primaryAccent,
                     ),
-                    onPressed: _awaitingCompanyFirstMessage
+                    onPressed: callsBlocked
                         ? null
                         : () => _startCall('AUDIO'),
                   ),
@@ -332,20 +368,28 @@ class _ChatViewState extends State<ChatView> {
                     icon: Icon(
                       LucideIcons.video,
                       size: 18,
-                      color: _awaitingCompanyFirstMessage
-                          ? AppColors.textHint
-                          : AppColors.primary,
+                      color: callsBlocked ? colors.textHint : primaryAccent,
                     ),
-                    onPressed: _awaitingCompanyFirstMessage
+                    onPressed: callsBlocked
                         ? null
                         : () => _startCall('VIDEO'),
                   ),
+                  if (_isClosed && widget.onDeleteMatch != null)
+                    IconButton(
+                      tooltip: 'Excluir conversa encerrada',
+                      icon: Icon(
+                        LucideIcons.trash2,
+                        size: 18,
+                        color: colors.error,
+                      ),
+                      onPressed: _confirmDeleteConversation,
+                    ),
                   IconButton(
                     tooltip: 'Atualizar conversa',
-                    icon: const Icon(
+                    icon: Icon(
                       LucideIcons.refreshCw,
                       size: 18,
-                      color: AppColors.textSecondary,
+                      color: colors.textSecondary,
                     ),
                     onPressed: () => _loadMessages(),
                   ),
@@ -375,34 +419,34 @@ class _ChatViewState extends State<ChatView> {
                             Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: AppColors.primarySoft,
+                                color: colors.primarySoft,
                                 borderRadius:
                                     BorderRadius.circular(AppRadii.lg),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 LucideIcons.clock,
                                 size: 30,
-                                color: AppColors.primary,
+                                color: primaryAccent,
                               ),
                             ),
                             const SizedBox(height: 16),
-                            const Text(
+                            Text(
                               'Aguardando a empresa iniciar',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.ink,
+                                color: colors.heading,
                               ),
                             ),
                             const SizedBox(height: 8),
                             Text(
                               'No Trabalhaki, a empresa envia a primeira mensagem após o match. Assim que ${widget.match.company} escrever, você poderá responder por aqui.',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 height: 1.5,
-                                color: AppColors.textSecondary,
+                                color: colors.textSecondary,
                               ),
                             ),
                           ],
@@ -416,7 +460,7 @@ class _ChatViewState extends State<ChatView> {
                         vertical: 12,
                       ),
                       children: [
-                        ..._messages.map((msg) => _buildMessageBubble(msg)),
+                        ..._messages.map((msg) => _buildMessageBubble(colors, msg)),
                       ],
                     ),
             ),
@@ -426,12 +470,12 @@ class _ChatViewState extends State<ChatView> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'A conversa pode estar desatualizada.',
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.textSecondary,
+                          color: colors.textSecondary,
                         ),
                       ),
                     ),
@@ -449,10 +493,10 @@ class _ChatViewState extends State<ChatView> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     '$_remoteTypingName está digitando...',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
+                      color: primaryAccent,
                     ),
                   ),
                 ),
@@ -467,9 +511,9 @@ class _ChatViewState extends State<ChatView> {
                       Expanded(
                         child: Text(
                           _sendError!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
-                            color: AppColors.error,
+                            color: colors.error,
                           ),
                         ),
                       ),
@@ -482,12 +526,47 @@ class _ChatViewState extends State<ChatView> {
                 ),
               ),
 
-            // Input Bar (locked cleanly until company sends first message)
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: AppColors.border)),
+            // Input Bar or Closed Conversation Banner
+            if (_isMessagingBlocked)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+                decoration: BoxDecoration(
+                  color: colors.surfaceMuted,
+                  border: Border(top: BorderSide(color: colors.border)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${widget.match.closedReasonLabel}. Esta conversa não aceita novas mensagens.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    if (widget.onDeleteMatch != null) ...[
+                      const SizedBox(width: 12),
+                      OutlinedButton.icon(
+                        onPressed: _confirmDeleteConversation,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: colors.error,
+                          side: BorderSide(color: colors.dangerBorder),
+                        ),
+                        icon: const Icon(LucideIcons.trash2, size: 15),
+                        label: const Text('Excluir'),
+                      ),
+                    ],
+                  ],
+                ),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(top: BorderSide(color: colors.border)),
               ),
               child: Row(
                 children: [
@@ -495,10 +574,10 @@ class _ChatViewState extends State<ChatView> {
                     child: Container(
                       decoration: BoxDecoration(
                         color: _awaitingCompanyFirstMessage
-                            ? AppColors.surfaceMuted
-                            : AppColors.background,
+                            ? colors.surfaceMuted
+                            : colors.background,
                         borderRadius: BorderRadius.circular(AppRadii.lg),
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: colors.border),
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       child: TextField(
@@ -508,7 +587,10 @@ class _ChatViewState extends State<ChatView> {
                         maxLines: 4,
                         textCapitalization: TextCapitalization.sentences,
                         textInputAction: TextInputAction.send,
-                        style: const TextStyle(fontSize: 15),
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: colors.textPrimary,
+                        ),
                         onChanged: (val) {
                           _realtimeService?.sendTyping(val.trim().isNotEmpty);
                           setState(() {});
@@ -522,15 +604,15 @@ class _ChatViewState extends State<ChatView> {
                           errorText: containsProfanity(_textController.text)
                               ? profanityErrorMessage('mensagem')
                               : null,
-                          hintStyle: const TextStyle(
+                          hintStyle: TextStyle(
                             fontSize: 14,
-                            color: AppColors.textHint,
+                            color: colors.textHint,
                           ),
                           prefixIcon: _awaitingCompanyFirstMessage
-                              ? const Icon(
+                              ? Icon(
                                   LucideIcons.lock,
                                   size: 16,
-                                  color: AppColors.textSecondary,
+                                  color: colors.textSecondary,
                                 )
                               : null,
                           border: InputBorder.none,
@@ -550,8 +632,8 @@ class _ChatViewState extends State<ChatView> {
                         : 'Enviar mensagem',
                     onPressed: inputBlocked ? null : _sendMessage,
                     style: IconButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      disabledBackgroundColor: AppColors.border,
+                      backgroundColor: colors.primary,
+                      disabledBackgroundColor: colors.border,
                       minimumSize: const Size(44, 44),
                     ),
                     icon: _isSending
@@ -567,7 +649,7 @@ class _ChatViewState extends State<ChatView> {
                         : Icon(
                             LucideIcons.send,
                             color: inputBlocked
-                                ? AppColors.textSecondary
+                                ? colors.textSecondary
                                 : Colors.white,
                             size: 18,
                           ),
@@ -581,7 +663,7 @@ class _ChatViewState extends State<ChatView> {
     );
   }
 
-  Widget _buildMessageBubble(ChatMessage msg) {
+  Widget _buildMessageBubble(AppPalette colors, ChatMessage msg) {
     final isMe = (msg.senderId != null && _api.currentUser?.id != null)
         ? (msg.senderId == _api.currentUser!.id)
         : (msg.sender == 'candidate');
@@ -598,19 +680,19 @@ class _ChatViewState extends State<ChatView> {
             ),
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
             decoration: BoxDecoration(
-              color: isMe ? AppColors.primary : AppColors.surface,
+              color: isMe ? colors.primary : colors.surface,
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(AppRadii.lg),
                 topRight: Radius.circular(isMe ? 4 : AppRadii.lg),
                 bottomLeft: Radius.circular(isMe ? AppRadii.lg : 4),
                 bottomRight: const Radius.circular(AppRadii.lg),
               ),
-              border: isMe ? null : Border.all(color: AppColors.border),
+              border: isMe ? null : Border.all(color: colors.border),
             ),
             child: Text(
               msg.text,
               style: TextStyle(
-                color: isMe ? Colors.white : AppColors.textPrimary,
+                color: isMe ? Colors.white : colors.textPrimary,
                 fontSize: 14,
                 height: 1.45,
               ),
@@ -620,9 +702,9 @@ class _ChatViewState extends State<ChatView> {
             padding: const EdgeInsets.only(top: 4, left: 4, right: 4),
             child: Text(
               msg.time,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppColors.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
           ),

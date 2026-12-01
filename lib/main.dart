@@ -6,19 +6,17 @@ import 'screens/main_screen.dart';
 import 'screens/signup_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/api_service.dart';
+import 'services/theme_controller.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-    ),
-  );
 
-  // Initialize API service and restore persisted JWT session
-  await ApiService.instance.init();
+  // Initialize API service, persisted JWT session, and saved theme mode
+  await Future.wait([
+    ApiService.instance.init(),
+    ThemeController.instance.init(),
+  ]);
 
   runApp(const TrabalhakiApp());
 }
@@ -28,11 +26,29 @@ class TrabalhakiApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Trabalhaki',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: const RootNavigator(),
+    return ListenableBuilder(
+      listenable: ThemeController.instance,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Trabalhaki',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: ThemeController.instance.themeMode,
+          builder: (context, child) {
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+                statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+              ),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+          home: const RootNavigator(),
+        );
+      },
     );
   }
 }

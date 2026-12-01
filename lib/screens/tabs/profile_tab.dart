@@ -1,17 +1,18 @@
 import 'dart:io' show File, Platform, Process;
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../models/candidate_certificate.dart';
 import '../../models/candidate_profile.dart';
 import '../../services/api_service.dart';
+import '../../services/theme_controller.dart';
 import '../../services/viacep_service.dart';
 import '../../theme/app_theme.dart';
-import '../../utils/demo_certificates.dart';
 import '../../utils/error_messages.dart';
 import '../../utils/profanity_filter.dart';
 import '../../widgets/cached_avatar_image.dart';
 import '../../widgets/smart_skill_input.dart';
+import '../../widgets/theme_toggle_button.dart';
 
 const List<String> _brazilStates = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS',
@@ -86,73 +87,76 @@ class _ProfileTabState extends State<ProfileTab> {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          24,
-          0,
-          24,
-          MediaQuery.viewInsetsOf(ctx).bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Foto de Perfil',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Insira o link da sua foto de perfil (JPEG, PNG ou WEBP):',
-              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: urlCtrl,
-              decoration: const InputDecoration(
-                labelText: 'URL da foto',
-                hintText: 'https://...',
-                prefixIcon: Icon(LucideIcons.image, size: 18),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                if (_candidateProfile!.photoUrl != null &&
-                    _candidateProfile!.photoUrl!.isNotEmpty) ...[
-                  OutlinedButton(
-                    onPressed: () async {
-                      Navigator.of(ctx).pop();
-                      await _updatePhotoUrl('');
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                      side: const BorderSide(color: AppColors.dangerBorder),
-                    ),
-                    child: const Text('Remover'),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () async {
-                      final newUrl = urlCtrl.text.trim();
-                      Navigator.of(ctx).pop();
-                      await _updatePhotoUrl(newUrl.isNotEmpty ? newUrl : null);
-                    },
-                    child: const Text('Salvar foto'),
-                  ),
+      backgroundColor: context.colors.surface,
+      builder: (ctx) {
+        final colors = ctx.colors;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            0,
+            24,
+            MediaQuery.viewInsetsOf(ctx).bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Foto de Perfil',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: colors.heading,
                 ),
-              ],
-            ),
-          ],
-        ),
-      ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Insira o link da sua foto de perfil (JPEG, PNG ou WEBP):',
+                style: TextStyle(fontSize: 14, color: colors.textSecondary),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: urlCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'URL da foto',
+                  hintText: 'https://...',
+                  prefixIcon: Icon(LucideIcons.image, size: 18),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  if (_candidateProfile!.photoUrl != null &&
+                      _candidateProfile!.photoUrl!.isNotEmpty) ...[
+                    OutlinedButton(
+                      onPressed: () async {
+                        Navigator.of(ctx).pop();
+                        await _updatePhotoUrl('');
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colors.error,
+                        side: BorderSide(color: colors.dangerBorder),
+                      ),
+                      child: const Text('Remover'),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () async {
+                        final newUrl = urlCtrl.text.trim();
+                        Navigator.of(ctx).pop();
+                        await _updatePhotoUrl(newUrl.isNotEmpty ? newUrl : null);
+                      },
+                      child: const Text('Salvar foto'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -235,7 +239,7 @@ class _ProfileTabState extends State<ProfileTab> {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.colors.surface,
       builder: (_) => _CertificateVerifierSheet(
         profile: _candidateProfile!,
         api: _api,
@@ -273,6 +277,8 @@ class _ProfileTabState extends State<ProfileTab> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final primaryAccent = colors.isDark ? colors.accent : colors.primary;
     return SafeArea(
       child: RefreshIndicator(
         onRefresh: _loadProfile,
@@ -286,32 +292,33 @@ class _ProfileTabState extends State<ProfileTab> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Perfil',
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
+                      color: colors.heading,
                       letterSpacing: -0.5,
                     ),
                   ),
                   Row(
                     children: [
+                      const ThemeToggleButton(),
                       if (_candidateProfile != null)
                         IconButton(
                           onPressed: _openEditCandidateScreen,
-                          icon: const Icon(
+                          icon: Icon(
                             LucideIcons.pencil,
-                            color: AppColors.primary,
+                            color: primaryAccent,
                             size: 20,
                           ),
                           tooltip: 'Editar Perfil',
                         ),
                       IconButton(
                         onPressed: widget.onLogout,
-                        icon: const Icon(
+                        icon: Icon(
                           LucideIcons.logOut,
-                          color: AppColors.textSecondary,
+                          color: colors.textSecondary,
                           size: 22,
                         ),
                         tooltip: 'Sair da conta',
@@ -332,16 +339,16 @@ class _ProfileTabState extends State<ProfileTab> {
                   child: Column(
                     children: [
                       const SizedBox(height: 40),
-                      const Icon(
+                      Icon(
                         LucideIcons.cloudOff,
                         size: 44,
-                        color: AppColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
                       const SizedBox(height: 12),
                       Text(
                         _errorMessage!,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        style: TextStyle(color: colors.textSecondary),
                       ),
                       const SizedBox(height: 16),
                       FilledButton(
@@ -353,6 +360,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 )
               else
                 _buildCandidateContent(
+                  colors,
                   _candidateProfile ?? const CandidateProfile(),
                 ),
             ],
@@ -362,7 +370,8 @@ class _ProfileTabState extends State<ProfileTab> {
     );
   }
 
-  Widget _buildCandidateContent(CandidateProfile candidate) {
+  Widget _buildCandidateContent(AppPalette colors, CandidateProfile candidate) {
+    final primaryAccent = colors.isDark ? colors.accent : colors.primary;
     return Column(
       children: [
         // Profile Card
@@ -370,9 +379,9 @@ class _ProfileTabState extends State<ProfileTab> {
           width: double.infinity,
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(AppRadii.lg),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: colors.border),
           ),
           child: Column(
             children: [
@@ -386,14 +395,14 @@ class _ProfileTabState extends State<ProfileTab> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border:
-                          Border.all(color: AppColors.surfaceMuted, width: 4),
-                      color: AppColors.ink,
+                          Border.all(color: colors.surfaceMuted, width: 4),
+                      color: colors.isDark ? colors.primary : AppColors.ink,
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: CachedAvatarImage(
                       url: candidate.avatarUrl,
                       fit: BoxFit.cover,
-                      fallback: _buildAvatarFallback(candidate.name),
+                      fallback: _buildAvatarFallback(colors, candidate.name),
                     ),
                   ),
                   Semantics(
@@ -405,9 +414,9 @@ class _ProfileTabState extends State<ProfileTab> {
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: AppColors.primary,
+                          color: colors.primary,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
+                          border: Border.all(color: colors.surface, width: 2),
                         ),
                         child: const Icon(
                           LucideIcons.camera,
@@ -424,10 +433,10 @@ class _ProfileTabState extends State<ProfileTab> {
               // Name
               Text(
                 candidate.name.isNotEmpty ? candidate.name : 'Candidato',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
+                  color: colors.heading,
                 ),
               ),
               const SizedBox(height: 4),
@@ -435,10 +444,10 @@ class _ProfileTabState extends State<ProfileTab> {
               // Role
               Text(
                 candidate.role,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
+                  color: primaryAccent,
                 ),
               ),
               const SizedBox(height: 8),
@@ -447,30 +456,30 @@ class _ProfileTabState extends State<ProfileTab> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     LucideIcons.mapPin,
                     size: 14,
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     candidate.location.isNotEmpty
                         ? candidate.location
                         : 'Brasil',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 22),
 
-              // Profile Completion Bar (WCAG AA #0F6B3A)
+              // Profile Completion Bar
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
+                  color: colors.surfaceMuted,
                   borderRadius: BorderRadius.circular(AppRadii.md),
                 ),
                 child: Column(
@@ -479,20 +488,20 @@ class _ProfileTabState extends State<ProfileTab> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'Completude do perfil',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.ink,
+                            color: colors.heading,
                           ),
                         ),
                         Text(
                           '${candidate.completionPercentage}%',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.secondaryText,
+                            color: colors.secondaryText,
                           ),
                         ),
                       ],
@@ -504,9 +513,9 @@ class _ProfileTabState extends State<ProfileTab> {
                         value:
                             (candidate.completionPercentage / 100).clamp(0.0, 1.0),
                         minHeight: 8,
-                        backgroundColor: AppColors.border,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
-                          AppColors.secondaryText,
+                        backgroundColor: colors.border,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          colors.secondaryText,
                         ),
                       ),
                     ),
@@ -525,9 +534,9 @@ class _ProfileTabState extends State<ProfileTab> {
             padding: const EdgeInsets.all(18),
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(AppRadii.lg),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: colors.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,19 +544,19 @@ class _ProfileTabState extends State<ProfileTab> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Competências',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
+                        color: colors.heading,
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         LucideIcons.pencil,
                         size: 16,
-                        color: AppColors.primary,
+                        color: primaryAccent,
                       ),
                       onPressed: _openEditCandidateScreen,
                       tooltip: 'Editar Competências',
@@ -570,18 +579,18 @@ class _ProfileTabState extends State<ProfileTab> {
                           ),
                           decoration: BoxDecoration(
                             color: isVerified
-                                ? AppColors.secondarySoft
-                                : AppColors.primarySoft,
+                                ? colors.secondarySoft
+                                : colors.primarySoft,
                             borderRadius: BorderRadius.circular(AppRadii.sm),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (isVerified) ...[
-                                const Icon(
+                                Icon(
                                   LucideIcons.shieldCheck,
                                   size: 14,
-                                  color: AppColors.secondaryText,
+                                  color: colors.secondaryText,
                                 ),
                                 const SizedBox(width: 5),
                               ],
@@ -591,8 +600,8 @@ class _ProfileTabState extends State<ProfileTab> {
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: isVerified
-                                      ? AppColors.secondaryText
-                                      : AppColors.primary,
+                                      ? colors.secondaryText
+                                      : primaryAccent,
                                 ),
                               ),
                             ],
@@ -610,24 +619,24 @@ class _ProfileTabState extends State<ProfileTab> {
             padding: const EdgeInsets.all(16),
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(AppRadii.lg),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: colors.border),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.slidersHorizontal,
-                  color: AppColors.primary,
+                  color: primaryAccent,
                   size: 20,
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Adicione suas competências para melhorar sua compatibilidade com as vagas.',
                     style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ),
@@ -643,33 +652,36 @@ class _ProfileTabState extends State<ProfileTab> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(AppRadii.lg),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: colors.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Preferências',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
+                  color: colors.heading,
                 ),
               ),
               const SizedBox(height: 12),
               _buildPreferenceRow(
+                colors: colors,
                 label: 'Pretensão salarial',
                 value: candidate.salaryExpectation,
                 hasBorder: true,
               ),
               _buildPreferenceRow(
+                colors: colors,
                 label: 'Modalidade',
                 value: candidate.modality,
                 hasBorder: true,
               ),
               _buildPreferenceRow(
+                colors: colors,
                 label: 'Contratação',
                 value: candidate.contractType,
                 hasBorder: false,
@@ -679,14 +691,18 @@ class _ProfileTabState extends State<ProfileTab> {
         ),
         const SizedBox(height: 16),
 
+        // Appearance (Theme Mode) Card
+        _buildAppearanceCard(colors),
+        const SizedBox(height: 16),
+
         // Verificador de Competências (Certificados + Antifraude + Prioridade)
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(AppRadii.lg),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: colors.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -694,20 +710,20 @@ class _ProfileTabState extends State<ProfileTab> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Row(
+                  Row(
                     children: [
                       Icon(
                         LucideIcons.shieldCheck,
                         size: 20,
-                        color: AppColors.secondaryText,
+                        color: colors.secondaryText,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Text(
                         'Verificador de Competências',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
+                          color: colors.heading,
                         ),
                       ),
                     ],
@@ -719,26 +735,26 @@ class _ProfileTabState extends State<ProfileTab> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.secondarySoft,
+                        color: colors.secondarySoft,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
                         '+${candidate.priorityBonusTotal} pts prioridade',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.secondaryText,
+                          color: colors.secondaryText,
                         ),
                       ),
                     ),
                 ],
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Envie certificados emitidos por instituições reconhecidas. A análise antifraude confere metadados, emissor e seu nome completo para liberar prioridade nas vagas.',
                 style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.textSecondary,
+                  color: colors.textSecondary,
                   height: 1.4,
                 ),
               ),
@@ -750,9 +766,9 @@ class _ProfileTabState extends State<ProfileTab> {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceMuted,
+                      color: colors.surfaceMuted,
                       borderRadius: BorderRadius.circular(AppRadii.md),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: colors.border),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -763,19 +779,19 @@ class _ProfileTabState extends State<ProfileTab> {
                             children: [
                               Text(
                                 cert.courseTitle,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.ink,
+                                  color: colors.heading,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 '${cert.institutionName} · Nível ${cert.institutionTier} · +${cert.priorityBonus} pts',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.secondaryText,
+                                  color: colors.secondaryText,
                                 ),
                               ),
                               if (cert.verifiedSkills.isNotEmpty) ...[
@@ -791,17 +807,17 @@ class _ProfileTabState extends State<ProfileTab> {
                                             vertical: 3,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: AppColors.secondarySoft,
+                                            color: colors.secondarySoft,
                                             borderRadius: BorderRadius.circular(
                                               AppRadii.sm,
                                             ),
                                           ),
                                           child: Text(
                                             sk,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w700,
-                                              color: AppColors.secondaryText,
+                                              color: colors.secondaryText,
                                             ),
                                           ),
                                         ),
@@ -814,10 +830,10 @@ class _ProfileTabState extends State<ProfileTab> {
                         ),
                         IconButton(
                           tooltip: 'Remover certificado',
-                          icon: const Icon(
+                          icon: Icon(
                             LucideIcons.trash2,
                             size: 16,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                           ),
                           onPressed: () => _deleteCertificate(cert),
                         ),
@@ -834,11 +850,11 @@ class _ProfileTabState extends State<ProfileTab> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Confere emissor, titularidade e metadados; não substitui avaliação prática.',
                 style: TextStyle(
                   fontSize: 11.5,
-                  color: AppColors.textHint,
+                  color: colors.textHint,
                 ),
               ),
             ],
@@ -848,7 +864,86 @@ class _ProfileTabState extends State<ProfileTab> {
     );
   }
 
+  Widget _buildAppearanceCard(AppPalette colors) {
+    return ListenableBuilder(
+      listenable: ThemeController.instance,
+      builder: (context, _) {
+        final mode = ThemeController.instance.themeMode;
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(AppRadii.lg),
+            border: Border.all(color: colors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    colors.isDark ? LucideIcons.moon : LucideIcons.sun,
+                    size: 18,
+                    color: colors.isDark ? colors.accent : colors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Aparência',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: colors.heading,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Escolha entre tema claro, escuro ou acompanhar o dispositivo.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: colors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment<ThemeMode>(
+                      value: ThemeMode.system,
+                      label: Text('Sistema'),
+                    ),
+                    ButtonSegment<ThemeMode>(
+                      value: ThemeMode.light,
+                      icon: Icon(LucideIcons.sun, size: 15),
+                      label: Text('Claro'),
+                    ),
+                    ButtonSegment<ThemeMode>(
+                      value: ThemeMode.dark,
+                      icon: Icon(LucideIcons.moon, size: 15),
+                      label: Text('Escuro'),
+                    ),
+                  ],
+                  selected: {mode},
+                  onSelectionChanged: (selection) {
+                    if (selection.isNotEmpty) {
+                      ThemeController.instance.setThemeMode(selection.first);
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildPreferenceRow({
+    required AppPalette colors,
     required String label,
     required String value,
     required bool hasBorder,
@@ -857,8 +952,8 @@ class _ProfileTabState extends State<ProfileTab> {
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
         border: hasBorder
-            ? const Border(
-                bottom: BorderSide(color: AppColors.border),
+            ? Border(
+                bottom: BorderSide(color: colors.border),
               )
             : null,
       ),
@@ -867,9 +962,9 @@ class _ProfileTabState extends State<ProfileTab> {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(width: 12),
@@ -877,10 +972,10 @@ class _ProfileTabState extends State<ProfileTab> {
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.ink,
+                color: colors.heading,
               ),
             ),
           ),
@@ -889,10 +984,10 @@ class _ProfileTabState extends State<ProfileTab> {
     );
   }
 
-  Widget _buildAvatarFallback(String name) {
+  Widget _buildAvatarFallback(AppPalette colors, String name) {
     final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'C';
     return Container(
-      color: AppColors.ink,
+      color: colors.isDark ? colors.primary : AppColors.ink,
       alignment: Alignment.center,
       child: Text(
         initial,
@@ -937,6 +1032,18 @@ class _EditCandidateProfileScreenState
   String? _selectedState;
   String? _cepStatus;
   late List<String> _skills;
+  final SmartSkillInputController _skillInputController =
+      SmartSkillInputController();
+  List<String> _popularSkills = const [
+    'Java',
+    'Spring Boot',
+    'Flutter',
+    'React',
+    'JavaScript',
+    'Python',
+    'SQL e Bancos de Dados',
+    'Atendimento ao Cliente',
+  ];
   bool _saving = false;
   String? _saveError;
 
@@ -971,6 +1078,14 @@ class _EditCandidateProfileScreenState
     final upperState = p.state.trim().toUpperCase();
     _selectedState = _brazilStates.contains(upperState) ? upperState : null;
     _skills = List<String>.from(p.skills);
+
+    widget.api.searchSkills('', limit: 8).then((items) {
+      if (mounted && items.isNotEmpty) {
+        setState(() {
+          _popularSkills = items.map((e) => e.canonicalName).toList();
+        });
+      }
+    }).catchError((_) {});
   }
 
   @override
@@ -1013,6 +1128,22 @@ class _EditCandidateProfileScreenState
       }
     }
 
+    final pendingSkillText = _skillInputController.pendingText.trim();
+    if (pendingSkillText.isNotEmpty && containsProfanity(pendingSkillText)) {
+      setState(() => _saveError = profanityErrorMessage('competência'));
+      return;
+    }
+
+    final finalSkills = List<String>.from(_skills);
+    if (pendingSkillText.isNotEmpty) {
+      final committed = _skillInputController.commitPending();
+      for (final skill in committed) {
+        if (!finalSkills.any((s) => s.toLowerCase() == skill.toLowerCase())) {
+          finalSkills.add(skill);
+        }
+      }
+    }
+
     setState(() {
       _saving = true;
       _saveError = null;
@@ -1034,7 +1165,7 @@ class _EditCandidateProfileScreenState
         preferredModality: _selectedModality,
         preferredContractType: _selectedContract,
         completionPercentage: widget.profile.completionPercentage,
-        skills: _skills,
+        skills: finalSkills,
       );
       final res = await widget.api.updateCandidateProfile(updated);
       if (mounted) {
@@ -1043,9 +1174,15 @@ class _EditCandidateProfileScreenState
     } catch (e) {
       if (mounted) {
         setState(() {
-          _saveError = (e is ApiException && e.code == 'PROFANITY_DETECTED')
-              ? e.message
-              : 'Não foi possível salvar. Seus dados foram mantidos; tente novamente.';
+          if (e is ApiException && e.code == 'PROFANITY_DETECTED') {
+            _saveError = e.message;
+          } else {
+            final detail = friendlyErrorMessage(
+              e,
+              fallback: 'Não foi possível salvar agora.',
+            );
+            _saveError = '$detail Seus dados foram mantidos; tente novamente.';
+          }
         });
       }
     } finally {
@@ -1055,15 +1192,16 @@ class _EditCandidateProfileScreenState
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.background,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Editar Perfil Profissional',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: AppColors.ink,
+            color: colors.heading,
           ),
         ),
         leading: IconButton(
@@ -1071,9 +1209,9 @@ class _EditCandidateProfileScreenState
           icon: const Icon(LucideIcons.x),
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
         ),
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: AppColors.border),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: colors.border),
         ),
       ),
       body: Column(
@@ -1090,16 +1228,16 @@ class _EditCandidateProfileScreenState
                       padding: const EdgeInsets.all(12),
                       margin: const EdgeInsets.only(bottom: 18),
                       decoration: BoxDecoration(
-                        color: AppColors.dangerBg,
+                        color: colors.dangerBg,
                         borderRadius: BorderRadius.circular(AppRadii.md),
-                        border: Border.all(color: AppColors.dangerBorder),
+                        border: Border.all(color: colors.dangerBorder),
                       ),
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
                           _saveError!,
-                          style: const TextStyle(
-                            color: AppColors.error,
+                          style: TextStyle(
+                            color: colors.error,
                             fontSize: 13,
                           ),
                         ),
@@ -1285,7 +1423,9 @@ class _EditCandidateProfileScreenState
                   _sectionTitle('4. Competências'),
                   const SizedBox(height: 10),
                   SmartSkillInput(
+                    controller: _skillInputController,
                     selectedSkills: _skills,
+                    quickSuggestions: _popularSkills,
                     onAddSkill: _addSkill,
                     onRemoveSkill: (skill) =>
                         setState(() => _skills.remove(skill)),
@@ -1301,9 +1441,9 @@ class _EditCandidateProfileScreenState
             top: false,
             child: Container(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: AppColors.border)),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(top: BorderSide(color: colors.border)),
               ),
               child: Row(
                 children: [
@@ -1334,10 +1474,10 @@ class _EditCandidateProfileScreenState
   Widget _sectionTitle(String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.w800,
-        color: AppColors.ink,
+        color: context.colors.heading,
       ),
     );
   }
@@ -1456,6 +1596,7 @@ class _CertificateVerifierSheetState extends State<_CertificateVerifierSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final holderName = widget.profile.name.trim().isNotEmpty
         ? widget.profile.name.trim()
         : 'Candidato';
@@ -1480,13 +1621,13 @@ class _CertificateVerifierSheetState extends State<_CertificateVerifierSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Verificador de Competências',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
+                        color: colors.heading,
                       ),
                     ),
                   ),
@@ -1500,10 +1641,10 @@ class _CertificateVerifierSheetState extends State<_CertificateVerifierSheet> {
               ),
               Text(
                 'Titular esperado: $holderName',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
+                  color: colors.isDark ? colors.accent : colors.primary,
                 ),
               ),
               const SizedBox(height: 14),
@@ -1560,69 +1701,19 @@ class _CertificateVerifierSheetState extends State<_CertificateVerifierSheet> {
                   ),
                 ),
               ),
-              if (kDebugMode) ...[
-                const SizedBox(height: 12),
-                const Text(
-                  'Demonstração rápida (modo debug):',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton(
-                      onPressed: _submitting
-                          ? null
-                          : () {
-                              final skill = _skillCtrl.text.trim().isNotEmpty
-                                  ? _skillCtrl.text.trim()
-                                  : 'Java';
-                              _submitBytes(
-                                buildAuthenticAluraPdf(holderName, skill),
-                                'certificado-alura-valido.pdf',
-                              );
-                            },
-                      child: const Text('Simular Alura válido'),
-                    ),
-                    OutlinedButton(
-                      onPressed: _submitting
-                          ? null
-                          : () {
-                              final skill = _skillCtrl.text.trim().isNotEmpty
-                                  ? _skillCtrl.text.trim()
-                                  : 'Java';
-                              _submitBytes(
-                                buildTamperedPhotoshopPdf(holderName, skill),
-                                'certificado-editado-photoshop.pdf',
-                              );
-                            },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.error,
-                        side: const BorderSide(color: AppColors.dangerBorder),
-                      ),
-                      child: const Text('Simular fraude Photoshop'),
-                    ),
-                  ],
-                ),
-              ],
               if (_error != null) ...[
                 const SizedBox(height: 14),
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.dangerBg,
+                    color: colors.dangerBg,
                     borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: AppColors.dangerBorder),
+                    border: Border.all(color: colors.dangerBorder),
                   ),
                   child: Text(
                     _error!,
-                    style: const TextStyle(color: AppColors.error, fontSize: 13),
+                    style: TextStyle(color: colors.error, fontSize: 13),
                   ),
                 ),
               ],
@@ -1633,13 +1724,13 @@ class _CertificateVerifierSheetState extends State<_CertificateVerifierSheet> {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: _result!.accepted
-                        ? AppColors.secondarySoft
-                        : AppColors.dangerBg,
+                        ? colors.secondarySoft
+                        : colors.dangerBg,
                     borderRadius: BorderRadius.circular(AppRadii.md),
                     border: Border.all(
                       color: _result!.accepted
-                          ? AppColors.secondaryText.withValues(alpha: 0.25)
-                          : AppColors.dangerBorder,
+                          ? colors.secondaryText.withValues(alpha: 0.28)
+                          : colors.dangerBorder,
                     ),
                   ),
                   child: Column(
@@ -1656,16 +1747,16 @@ class _CertificateVerifierSheetState extends State<_CertificateVerifierSheet> {
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
                               color: _result!.accepted
-                                  ? AppColors.secondaryText
-                                  : AppColors.error,
+                                  ? colors.secondaryText
+                                  : colors.error,
                             ),
                           ),
                           Text(
                             'Risco antifraude: ${_result!.fraudRiskScore}/100',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.ink,
+                              color: colors.heading,
                             ),
                           ),
                         ],
@@ -1673,9 +1764,9 @@ class _CertificateVerifierSheetState extends State<_CertificateVerifierSheet> {
                       const SizedBox(height: 6),
                       Text(
                         _result!.summary,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.ink,
+                          color: colors.textPrimary,
                           height: 1.4,
                         ),
                       ),
@@ -1693,16 +1784,16 @@ class _CertificateVerifierSheetState extends State<_CertificateVerifierSheet> {
                                       : LucideIcons.alertTriangle,
                                   size: 14,
                                   color: chk.passed
-                                      ? AppColors.secondaryText
-                                      : AppColors.error,
+                                      ? colors.secondaryText
+                                      : colors.error,
                                 ),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     chk.detail,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
-                                      color: AppColors.ink,
+                                      color: colors.textPrimary,
                                     ),
                                   ),
                                 ),

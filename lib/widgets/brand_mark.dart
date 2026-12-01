@@ -115,6 +115,7 @@ class TrabalhakiBrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -125,7 +126,7 @@ class TrabalhakiBrandMark extends StatelessWidget {
           style: TextStyle(
             fontSize: fontSize,
             fontWeight: FontWeight.w800,
-            color: inverted ? Colors.white : AppColors.ink,
+            color: inverted ? Colors.white : colors.heading,
             letterSpacing: -0.7,
             height: 1.0,
           ),

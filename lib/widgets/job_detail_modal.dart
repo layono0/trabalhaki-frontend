@@ -17,8 +17,10 @@ class JobDetailModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final primaryAccent = colors.isDark ? colors.accent : colors.primary;
     return Container(
-      color: AppColors.background,
+      color: colors.background,
       child: SafeArea(
         bottom: false,
         child: Stack(
@@ -29,10 +31,10 @@ class JobDetailModal extends StatelessWidget {
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: const BoxDecoration(
-                    color: AppColors.background,
+                  decoration: BoxDecoration(
+                    color: colors.background,
                     border: Border(
-                      bottom: BorderSide(color: AppColors.border),
+                      bottom: BorderSide(color: colors.border),
                     ),
                   ),
                   child: Row(
@@ -43,12 +45,12 @@ class JobDetailModal extends StatelessWidget {
                         tooltip: 'Fechar detalhes',
                         icon: const Icon(LucideIcons.chevronDown, size: 22),
                       ),
-                      const Text(
+                      Text(
                         'Detalhes da vaga',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.ink,
+                          color: colors.heading,
                         ),
                       ),
                       const SizedBox(width: 44),
@@ -72,21 +74,21 @@ class JobDetailModal extends StatelessWidget {
                                 height: 84,
                                 margin: const EdgeInsets.only(bottom: 14),
                                 decoration: BoxDecoration(
-                                  color: AppColors.surface,
+                                  color: colors.surface,
                                   borderRadius:
                                       BorderRadius.circular(AppRadii.lg),
-                                  border: Border.all(color: AppColors.border),
+                                  border: Border.all(color: colors.border),
                                 ),
                                 clipBehavior: Clip.antiAlias,
                                 child: Image.network(
                                   job.logo,
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, _, _) => Container(
-                                    color: AppColors.surfaceMuted,
-                                    child: const Icon(
+                                    color: colors.surfaceMuted,
+                                    child: Icon(
                                       LucideIcons.building,
                                       size: 36,
-                                      color: AppColors.textSecondary,
+                                      color: colors.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -94,20 +96,20 @@ class JobDetailModal extends StatelessWidget {
                               Text(
                                 job.title,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 23,
                                   fontWeight: FontWeight.w800,
-                                  color: AppColors.ink,
+                                  color: colors.heading,
                                   letterSpacing: -0.5,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 job.company,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
+                                  color: colors.textSecondary,
                                 ),
                               ),
                             ],
@@ -120,11 +122,11 @@ class JobDetailModal extends StatelessWidget {
                           width: double.infinity,
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: AppColors.secondarySoft,
+                            color: colors.secondarySoft,
                             borderRadius: BorderRadius.circular(AppRadii.md),
                             border: Border.all(
-                              color: AppColors.secondaryText
-                                  .withValues(alpha: 0.22),
+                              color: colors.secondaryText
+                                  .withValues(alpha: 0.25),
                             ),
                           ),
                           child: Row(
@@ -133,14 +135,14 @@ class JobDetailModal extends StatelessWidget {
                                 width: 40,
                                 height: 40,
                                 decoration: BoxDecoration(
-                                  color: AppColors.surface,
+                                  color: colors.surface,
                                   borderRadius:
                                       BorderRadius.circular(AppRadii.sm),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   LucideIcons.dollarSign,
                                   size: 20,
-                                  color: AppColors.secondaryText,
+                                  color: colors.secondaryText,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -148,21 +150,21 @@ class JobDetailModal extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
+                                    Text(
                                       'Salário',
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.secondaryText,
+                                        color: colors.secondaryText,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       job.salary,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 17,
                                         fontWeight: FontWeight.w800,
-                                        color: AppColors.secondaryText,
+                                        color: colors.secondaryText,
                                       ),
                                     ),
                                   ],
@@ -179,8 +181,9 @@ class JobDetailModal extends StatelessWidget {
                           children: [
                             Expanded(
                               child: _buildMetaTile(
+                                colors: colors,
                                 icon: LucideIcons.mapPin,
-                                iconColor: AppColors.primary,
+                                iconColor: primaryAccent,
                                 label: 'Local',
                                 value: job.location,
                               ),
@@ -188,8 +191,9 @@ class JobDetailModal extends StatelessWidget {
                             const SizedBox(width: 12),
                             Expanded(
                               child: _buildMetaTile(
+                                colors: colors,
                                 icon: LucideIcons.building,
-                                iconColor: AppColors.accent,
+                                iconColor: colors.accent,
                                 label: 'Modalidade',
                                 value: job.type,
                               ),
@@ -202,8 +206,9 @@ class JobDetailModal extends StatelessWidget {
                           children: [
                             Expanded(
                               child: _buildMetaTile(
+                                colors: colors,
                                 icon: LucideIcons.briefcase,
-                                iconColor: AppColors.textSecondary,
+                                iconColor: colors.textSecondary,
                                 label: 'Contrato',
                                 value: job.contract,
                               ),
@@ -212,8 +217,9 @@ class JobDetailModal extends StatelessWidget {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: _buildMetaTile(
+                                  colors: colors,
                                   icon: LucideIcons.layers,
-                                  iconColor: AppColors.primary,
+                                  iconColor: primaryAccent,
                                   label: 'Senioridade',
                                   value: job.level,
                                 ),
@@ -227,24 +233,24 @@ class JobDetailModal extends StatelessWidget {
                         if (job.compatibilityScore != null ||
                             (job.explanation != null &&
                                 job.explanation!.isNotEmpty))
-                          _buildCompatibilitySection(),
+                          _buildCompatibilitySection(colors),
 
                         // About Section
-                        _buildSectionHeader('Sobre a vaga'),
+                        _buildSectionHeader(colors, 'Sobre a vaga'),
                         const SizedBox(height: 8),
                         Text(
                           job.description,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             height: 1.6,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 24),
 
                         // Requirements
                         if (job.requirements.isNotEmpty) ...[
-                          _buildSectionHeader('Requisitos'),
+                          _buildSectionHeader(colors, 'Requisitos'),
                           const SizedBox(height: 12),
                           Wrap(
                             spacing: 8,
@@ -256,16 +262,16 @@ class JobDetailModal extends StatelessWidget {
                                   vertical: 7,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primarySoft,
+                                  color: colors.primarySoft,
                                   borderRadius:
                                       BorderRadius.circular(AppRadii.sm),
                                 ),
                                 child: Text(
                                   req,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.primary,
+                                    color: primaryAccent,
                                   ),
                                 ),
                               );
@@ -276,7 +282,7 @@ class JobDetailModal extends StatelessWidget {
 
                         // Benefits
                         if (job.benefits.isNotEmpty) ...[
-                          _buildSectionHeader('Benefícios'),
+                          _buildSectionHeader(colors, 'Benefícios'),
                           const SizedBox(height: 12),
                           Column(
                             children: job.benefits.map((ben) {
@@ -285,18 +291,18 @@ class JobDetailModal extends StatelessWidget {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       LucideIcons.checkCircle2,
                                       size: 18,
-                                      color: AppColors.secondaryText,
+                                      color: colors.secondaryText,
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Text(
                                         ben,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 14,
-                                          color: AppColors.textSecondary,
+                                          color: colors.textSecondary,
                                         ),
                                       ),
                                     ),
@@ -321,9 +327,9 @@ class JobDetailModal extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
-                  border: const Border(
-                    top: BorderSide(color: AppColors.border),
+                  color: colors.background,
+                  border: Border(
+                    top: BorderSide(color: colors.border),
                   ),
                 ),
                 child: SizedBox(
@@ -346,18 +352,19 @@ class JobDetailModal extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionHeader(String title) {
+  Widget _buildSectionHeader(AppPalette colors, String title) {
     return Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 17,
         fontWeight: FontWeight.w800,
-        color: AppColors.ink,
+        color: colors.heading,
       ),
     );
   }
 
   Widget _buildMetaTile({
+    required AppPalette colors,
     required IconData icon,
     required Color iconColor,
     required String label,
@@ -366,9 +373,9 @@ class JobDetailModal extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -378,9 +385,9 @@ class JobDetailModal extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: 2),
@@ -388,10 +395,10 @@ class JobDetailModal extends StatelessWidget {
             value,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: AppColors.ink,
+              color: colors.heading,
             ),
           ),
         ],
@@ -399,18 +406,19 @@ class JobDetailModal extends StatelessWidget {
     );
   }
 
-  Widget _buildCompatibilitySection() {
+  Widget _buildCompatibilitySection(AppPalette colors) {
     final explanation = job.explanation;
     final score = job.compatibilityScore;
+    final primaryAccent = colors.isDark ? colors.accent : colors.primary;
 
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 24),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadii.lg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,20 +426,20 @@ class JobDetailModal extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
                   Icon(
                     LucideIcons.slidersHorizontal,
-                    color: AppColors.primary,
+                    color: primaryAccent,
                     size: 19,
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(
                     'Compatibilidade',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
+                      color: colors.heading,
                     ),
                   ),
                 ],
@@ -441,15 +449,15 @@ class JobDetailModal extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.secondarySoft,
+                    color: colors.secondarySoft,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     '$score% match',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.secondaryText,
+                      color: colors.secondaryText,
                     ),
                   ),
                 ),
@@ -459,40 +467,45 @@ class JobDetailModal extends StatelessWidget {
           if (explanation != null && explanation.isNotEmpty) ...[
             if (explanation.containsKey('skills'))
               _buildExplanationRow(
+                colors: colors,
                 icon: LucideIcons.code,
                 label: 'Habilidades',
                 detail: explanation['skills'].toString(),
               ),
             if (explanation.containsKey('experience'))
               _buildExplanationRow(
+                colors: colors,
                 icon: LucideIcons.briefcase,
                 label: 'Experiência',
                 detail: explanation['experience'].toString(),
               ),
             if (explanation.containsKey('salary'))
               _buildExplanationRow(
+                colors: colors,
                 icon: LucideIcons.dollarSign,
                 label: 'Salário',
                 detail: explanation['salary'].toString(),
               ),
             if (explanation.containsKey('modality'))
               _buildExplanationRow(
+                colors: colors,
                 icon: LucideIcons.building,
                 label: 'Modalidade',
                 detail: explanation['modality'].toString(),
               ),
             if (explanation.containsKey('location'))
               _buildExplanationRow(
+                colors: colors,
                 icon: LucideIcons.mapPin,
                 label: 'Localização',
                 detail: explanation['location'].toString(),
               ),
           ] else ...[
-            const Text(
+            Text(
               'Esta vaga foi recomendada com base nas competências e preferências do seu perfil.',
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: colors.textSecondary,
                 height: 1.4,
               ),
             ),
@@ -503,6 +516,7 @@ class JobDetailModal extends StatelessWidget {
   }
 
   Widget _buildExplanationRow({
+    required AppPalette colors,
     required IconData icon,
     required String label,
     required String detail,
@@ -515,10 +529,14 @@ class JobDetailModal extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
+              color: colors.surfaceMuted,
               borderRadius: BorderRadius.circular(AppRadii.sm),
             ),
-            child: Icon(icon, size: 15, color: AppColors.primary),
+            child: Icon(
+              icon,
+              size: 15,
+              color: colors.isDark ? colors.accent : colors.primary,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -527,18 +545,18 @@ class JobDetailModal extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
+                    color: colors.heading,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   detail,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                     height: 1.35,
                   ),
                 ),

@@ -4,7 +4,7 @@ Aplicativo mobile em **Flutter & Dart** voltado para candidatos da plataforma **
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-393BE7?style=flat-square)](https://flutter.dev/)
 [![Dart](https://img.shields.io/badge/Dart-3.x-12152E?style=flat-square)](https://dart.dev/)
-[![Tests](https://img.shields.io/badge/Flutter%20Test-42%20testes%20aprovados-0F6B3A?style=flat-square)](https://docs.flutter.dev/testing)
+[![Tests](https://img.shields.io/badge/Flutter%20Test-47%20testes%20aprovados-0F6B3A?style=flat-square)](https://docs.flutter.dev/testing)
 
 ---
 
@@ -25,8 +25,9 @@ Aplicativo mobile em **Flutter & Dart** voltado para candidatos da plataforma **
 - **Descoberta de Vagas por Swipe (`VagasTab`):** cartões interativos com gestos de arrastar (`Passar` / `Tenho interesse`), botão de desfazer último descarte, filtros combináveis (modalidade, estado/UF e salário mínimo) e recuperação resiliente de falhas de rede.
 - **Detalhes Transparentes e Compatibilidade Explicada (`JobDetailModal`):** faixa salarial em destaque sem truncamento, requisitos, benefícios e detalhamento ponto a ponto dos 5 critérios da pontuação (habilidades, experiência, salário, modalidade e localização).
 - **Aba de Curtidas (`CurtidasTab`):** acompanhamento das vagas em que o candidato demonstrou interesse unilateral (vagas encerradas pela empresa são removidas automaticamente).
-- **Matches e Chat Pós-Match (`MatchesTab` & `ChatView`):** modal de celebração sincronizado com o portal web e chat em tempo real (polling de 4s) que respeita a regra de negócio do produto — o envio fica bloqueado com aviso claro até a empresa enviar a primeira mensagem.
-- **Perfil Estruturado Reutilizável (`ProfileTab`):** visualização da completude do perfil, foto, preferências e editor completo em tela cheia modal com gerenciamento de competências e seleção de UF.
+- **Modo Escuro Nativo (`ThemeController` + `AppPalette`):** alternância instantânea entre **Sistema**, **Claro** e **Escuro** persistida em `SharedPreferences`, com `ThemeExtension<AppPalette>` aplicada em todas as telas/modais, ajuste automático de ícones da barra de status, botão rápido nas telas de entrada/perfil e cartão **Aparência** na aba Perfil.
+- **Matches e Chat Pós-Match (`MatchesTab` & `ChatView`):** modal de celebração sincronizado com o portal web, chat em tempo real via STOMP/WebSocket + chamadas WebRTC de voz/vídeo, bloqueio de envio até a primeira mensagem da empresa e **exclusão de conversas encerradas**.
+- **Perfil Estruturado Reutilizável (`ProfileTab`):** visualização da completude do perfil, foto, preferências, verificador antifraude de certificados e editor completo em tela cheia modal com `SmartSkillInput` (commit automático de skills pendentes ao salvar) e seleção de UF via ViaCEP.
 
 ---
 
@@ -36,15 +37,17 @@ Aplicativo mobile em **Flutter & Dart** voltado para candidatos da plataforma **
 trabalhaki-frontend/
 ├── pubspec.yaml                       # Dependências (http, google_fonts, lucide_icons_flutter, shared_preferences, intl)
 ├── lib/
-│   ├── main.dart                      # Entrypoint, gerenciamento de estado de autenticação e tema
-│   ├── theme/app_theme.dart           # Paleta oficial WCAG AA, AppRadii (8/12/16px) e InputDecorationTheme
+│   ├── main.dart                      # Entrypoint, gerenciamento de estado de autenticação e tema reativo
+│   ├── theme/app_theme.dart           # Paletas WCAG AA (claro/escuro), AppPalette (ThemeExtension) e AppRadii
 │   ├── models/                        # Modelos tipados (AuthUser, CandidateProfile, Job, MatchItem, ChatMessage)
-│   ├── services/api_service.dart      # Integração REST com /api/v1 e renovação automática de token
+│   ├── services/
+│   │   ├── api_service.dart           # Integração REST com /api/v1 e renovação automática de token
+│   │   └── theme_controller.dart      # Controlador persistente de ThemeMode (Sistema / Claro / Escuro)
 │   ├── utils/error_messages.dart      # Tradução de erros técnicos em mensagens humanas
 │   ├── screens/
 │   │   ├── splash_screen.dart
-│   │   ├── auth_screen.dart           # Boas-vindas com prévia real de cartão de vaga
-│   │   ├── login_screen.dart          # Login alinhado ao Design System (ferramentas dev apenas em kDebugMode)
+│   │   ├── auth_screen.dart           # Boas-vindas com prévia real de cartão de vaga e ThemeToggleButton
+│   │   ├── login_screen.dart          # Login alinhado ao Design System (atalho demo apenas em kDebugMode)
 │   │   ├── signup_screen.dart         # Cadastro ágil de candidato
 │   │   ├── main_screen.dart           # Shell de navegação (Vagas, Curtidas, Matches, Perfil)
 │   │   └── tabs/                      # VagasTab, CurtidasTab, MatchesTab, ChatView, ProfileTab
@@ -54,8 +57,10 @@ trabalhaki-frontend/
 │       ├── job_detail_modal.dart      # Detalhes da vaga e explicação de compatibilidade
 │       ├── match_modal.dart           # Modal tátil de match (cartões se encontrando)
 │       ├── opportunity_tile.dart      # Item reutilizável de listas
-│       └── status_view.dart           # Estados vazios e recuperação de erro
-└── test/                              # 30 testes unitários e de widget
+│       ├── smart_skill_input.dart     # Input inteligente de skills com sinônimos e commit pendente
+│       ├── status_view.dart           # Estados vazios e recuperação de erro
+│       └── theme_toggle_button.dart   # Botão compacto Sol/Lua para alternar tema
+└── test/                              # 47 testes unitários e de widget
 ```
 
 ---
@@ -78,7 +83,7 @@ flutter run
 # 3. Análise estática de código
 flutter analyze
 
-# 4. Executar a suíte completa de testes automatizados (30 testes)
+# 4. Executar a suíte completa de testes automatizados (47 testes)
 flutter test
 ```
 
@@ -88,8 +93,8 @@ flutter test
 
 ## Qualidade e Testes Automatizados
 
-- **Análise Estática:** `flutter analyze` com 0 erros e 0 alertas.
-- **Testes Automatizados (42/42 aprovados):** inclui `api_service_test.dart`, `vagas_swipe_test.dart`, `match_modal_test.dart`, `job_detail_modal_test.dart`, `discovery_recovery_test.dart`, `smart_skill_input_test.dart`, `profanity_filter_test.dart`, `realtime_call_test.dart`, `phase4_quality_test.dart` e `widget_test.dart`.
+- **Análise Estática:** `flutter analyze --no-fatal-infos` com 0 erros e 0 alertas.
+- **Testes Automatizados (47/47 aprovados):** inclui `dark_mode_test.dart`, `closed_conversation_test.dart`, `api_service_test.dart`, `vagas_swipe_test.dart`, `match_modal_test.dart`, `job_detail_modal_test.dart`, `discovery_recovery_test.dart`, `smart_skill_input_test.dart`, `profanity_filter_test.dart`, `realtime_call_test.dart`, `phase4_quality_test.dart` e `widget_test.dart`.
 
 ### Como Testar Localmente (Tags, Moderação, ViaCEP e WebRTC)
 

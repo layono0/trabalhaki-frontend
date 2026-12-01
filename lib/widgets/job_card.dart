@@ -167,6 +167,7 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     if (!widget.isFront) {
       final double yOffset = widget.stackIndex == 1 ? 10.0 : 20.0;
       final double scale = widget.stackIndex == 1 ? 0.96 : 0.92;
@@ -178,7 +179,7 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
           scale: scale,
           child: Opacity(
             opacity: opacity,
-            child: _buildCardContent(isFrontCard: false),
+            child: _buildCardContent(colors, isFrontCard: false),
           ),
         ),
       );
@@ -203,7 +204,7 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
           alignment: Alignment.bottomCenter,
           child: Stack(
             children: [
-              _buildCardContent(isFrontCard: true),
+              _buildCardContent(colors, isFrontCard: true),
               // LIKE STAMP ("INTERESSADO") — high contrast + protective fill
               if (likeOpacity > 0)
                 Positioned(
@@ -219,17 +220,17 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.secondarySoft.withValues(alpha: 0.96),
+                          color: colors.secondarySoft.withValues(alpha: 0.96),
                           border: Border.all(
-                            color: AppColors.secondaryText,
+                            color: colors.secondaryText,
                             width: 3,
                           ),
                           borderRadius: BorderRadius.circular(AppRadii.sm),
                         ),
-                        child: const Text(
+                        child: Text(
                           'INTERESSADO',
                           style: TextStyle(
-                            color: AppColors.secondaryText,
+                            color: colors.secondaryText,
                             fontWeight: FontWeight.w900,
                             fontSize: 22,
                             letterSpacing: 1.2,
@@ -239,7 +240,7 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
                     ),
                   ),
                 ),
-              // PASS STAMP ("PASSAR") — WCAG AA #B42318 + protective fill
+              // PASS STAMP ("PASSAR") — high contrast + protective fill
               if (passOpacity > 0)
                 Positioned(
                   top: 28,
@@ -254,17 +255,17 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
                           vertical: 7,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.dangerBg.withValues(alpha: 0.96),
+                          color: colors.dangerBg.withValues(alpha: 0.96),
                           border: Border.all(
-                            color: AppColors.error,
+                            color: colors.error,
                             width: 3,
                           ),
                           borderRadius: BorderRadius.circular(AppRadii.sm),
                         ),
-                        child: const Text(
+                        child: Text(
                           'PASSAR',
                           style: TextStyle(
-                            color: AppColors.error,
+                            color: colors.error,
                             fontWeight: FontWeight.w900,
                             fontSize: 22,
                             letterSpacing: 1.2,
@@ -281,21 +282,25 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _buildCardContent({required bool isFrontCard}) {
+  Widget _buildCardContent(AppPalette colors, {required bool isFrontCard}) {
     final job = widget.job;
     return ExcludeSemantics(
       excluding: !isFrontCard,
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(AppRadii.lg),
           border: Border.all(
-            color: isFrontCard ? AppColors.borderStrong : AppColors.border,
+            color: isFrontCard ? colors.borderStrong : colors.border,
             width: 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.ink.withValues(alpha: isFrontCard ? 0.10 : 0.05),
+              color: Colors.black.withValues(
+                alpha: colors.isDark
+                    ? (isFrontCard ? 0.45 : 0.25)
+                    : (isFrontCard ? 0.10 : 0.05),
+              ),
               blurRadius: isFrontCard ? 22 : 12,
               offset: Offset(0, isFrontCard ? 10 : 4),
             ),
@@ -303,7 +308,7 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
         ),
         clipBehavior: Clip.antiAlias,
         child: Material(
-          color: AppColors.surface,
+          color: colors.surface,
           child: Column(
             children: [
               Expanded(
@@ -320,13 +325,13 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
                             child: Container(
                               width: 48,
                               height: 48,
-                              color: AppColors.surfaceMuted,
+                              color: colors.surfaceMuted,
                               child: CachedAvatarImage(
                                 url: job.logo,
                                 fit: BoxFit.cover,
-                                fallback: const Icon(
+                                fallback: Icon(
                                   LucideIcons.building,
-                                  color: AppColors.textSecondary,
+                                  color: colors.textSecondary,
                                 ),
                               ),
                             ),
@@ -338,18 +343,18 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
                               children: [
                                 Text(
                                   job.company,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.ink,
+                                    color: colors.heading,
                                   ),
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
                                   job.postedAt,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: AppColors.textSecondary,
+                                    color: colors.textSecondary,
                                   ),
                                 ),
                               ],
@@ -362,24 +367,24 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
                                 vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.secondarySoft,
+                                color: colors.secondarySoft,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     LucideIcons.slidersHorizontal,
                                     size: 13,
-                                    color: AppColors.secondaryText,
+                                    color: colors.secondaryText,
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
                                     '${job.compatibilityScore}%',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.secondaryText,
+                                      color: colors.secondaryText,
                                     ),
                                   ),
                                 ],
@@ -390,10 +395,10 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
                       const SizedBox(height: 18),
                       Text(
                         job.title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 23,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
+                          color: colors.heading,
                           height: 1.2,
                           letterSpacing: -0.5,
                         ),
@@ -401,11 +406,11 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
                       const SizedBox(height: 10),
                       Text(
                         job.salary,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 19,
                           height: 1.3,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.secondaryText,
+                          color: colors.secondaryText,
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -413,20 +418,20 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          _buildTag(LucideIcons.mapPin, job.location),
-                          _buildTag(LucideIcons.building, job.type),
-                          _buildTag(LucideIcons.briefcase, job.contract),
+                          _buildTag(colors, LucideIcons.mapPin, job.location),
+                          _buildTag(colors, LucideIcons.building, job.type),
+                          _buildTag(colors, LucideIcons.briefcase, job.contract),
                           if (job.level.isNotEmpty)
-                            _buildTag(LucideIcons.layers, job.level),
+                            _buildTag(colors, LucideIcons.layers, job.level),
                         ],
                       ),
                       const SizedBox(height: 20),
-                      const Text(
+                      Text(
                         'Sobre a oportunidade',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.ink,
+                          color: colors.heading,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -436,10 +441,10 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
                             : job.description,
                         maxLines: 5,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           height: 1.5,
-                          color: AppColors.textSecondary,
+                          color: colors.textSecondary,
                         ),
                       ),
                     ],
@@ -449,8 +454,8 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
               if (isFrontCard)
                 Container(
                   width: double.infinity,
-                  decoration: const BoxDecoration(
-                    border: Border(top: BorderSide(color: AppColors.border)),
+                  decoration: BoxDecoration(
+                    border: Border(top: BorderSide(color: colors.border)),
                   ),
                   child: TextButton.icon(
                     onPressed: widget.onClick,
@@ -465,25 +470,25 @@ class JobCardState extends State<JobCard> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _buildTag(IconData icon, String label) => Container(
+  Widget _buildTag(AppPalette colors, IconData icon, String label) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
-      color: AppColors.surfaceMuted,
+      color: colors.surfaceMuted,
       borderRadius: BorderRadius.circular(AppRadii.sm),
-      border: Border.all(color: AppColors.border),
+      border: Border.all(color: colors.border),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: AppColors.textSecondary),
+        Icon(icon, size: 14, color: colors.textSecondary),
         const SizedBox(width: 6),
         Flexible(
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
         ),

@@ -290,6 +290,29 @@ class _MainScreenState extends State<MainScreen> {
     });
   }
 
+  Future<void> _deleteClosedMatch(MatchItem match) async {
+    try {
+      await _api.deleteConversation(match.id);
+      if (!mounted) return;
+      setState(() {
+        _matches.removeWhere((item) => item.id == match.id);
+        _chatDrafts.remove(match.id);
+        if (_activeChatMatch?.id == match.id) {
+          _activeChatMatch = null;
+          _activeTab = 'matches';
+        }
+      });
+      _notify('Conversa encerrada excluída com sucesso.');
+    } catch (e) {
+      if (!mounted) return;
+      _notify(
+        e is ApiException
+            ? e.message
+            : 'Não foi possível excluir a conversa encerrada.',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isChatActive = _activeTab == "chat";
@@ -307,7 +330,7 @@ class _MainScreenState extends State<MainScreen> {
         });
       },
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.colors.background,
         body: Stack(
           children: [
             // Content Area
@@ -395,6 +418,7 @@ class _MainScreenState extends State<MainScreen> {
           errorMessage: _matchesError,
           onExplore: () => setState(() => _activeTab = 'vagas'),
           onSelectMatch: _openChatWithMatch,
+          onDeleteMatch: _deleteClosedMatch,
           onRefresh: _refreshMatches,
         );
       case "chat":
@@ -406,6 +430,7 @@ class _MainScreenState extends State<MainScreen> {
           onDraftChanged: (text) => _chatDrafts[_activeChatMatch!.id] = text,
           match: _activeChatMatch!,
           onBack: () => setState(() => _activeTab = "matches"),
+          onDeleteMatch: () => _deleteClosedMatch(_activeChatMatch!),
         );
       case "perfil":
         return ProfileTab(onLogout: widget.onLogout, api: widget.api);
@@ -426,7 +451,7 @@ class _MainScreenState extends State<MainScreen> {
     ];
     const tabs = ['vagas', 'curtidas', 'matches', 'perfil'];
     return Material(
-      color: AppColors.surface,
+      color: context.colors.surface,
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(

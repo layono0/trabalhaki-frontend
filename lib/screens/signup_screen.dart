@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/error_messages.dart';
 import '../utils/profanity_filter.dart';
+import '../widgets/theme_toggle_button.dart';
 
 class SignupScreen extends StatefulWidget {
   final void Function(String role) onSuccess;
@@ -114,38 +115,45 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.background,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Back Button
-              IconButton.outlined(
-                onPressed: widget.onBack,
-                tooltip: 'Voltar',
-                icon: const Icon(LucideIcons.chevronLeft, size: 22),
+              // Header row: Back Button + Theme Toggle
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton.outlined(
+                    onPressed: widget.onBack,
+                    tooltip: 'Voltar',
+                    icon: const Icon(LucideIcons.chevronLeft, size: 22),
+                  ),
+                  const ThemeToggleButton(),
+                ],
               ),
               const SizedBox(height: 24),
 
               // Title & Subtitle
-              const Text(
+              Text(
                 'Criar Conta',
                 style: TextStyle(
                   fontSize: 30,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
+                  color: colors.heading,
                   letterSpacing: -0.6,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Cadastre-se para encontrar vagas alinhadas ao seu perfil',
                 style: TextStyle(
                   fontSize: 15,
-                  color: AppColors.textSecondary,
+                  color: colors.textSecondary,
                 ),
               ),
               const SizedBox(height: 24),
@@ -157,24 +165,24 @@ class _SignupScreenState extends State<SignupScreen> {
                   padding: const EdgeInsets.all(12),
                   margin: const EdgeInsets.only(bottom: 20),
                   decoration: BoxDecoration(
-                    color: AppColors.dangerBg,
+                    color: colors.dangerBg,
                     borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: AppColors.dangerBorder),
+                    border: Border.all(color: colors.dangerBorder),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         LucideIcons.circleAlert,
-                        color: AppColors.error,
+                        color: colors.error,
                         size: 20,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _errorMessage!,
-                          style: const TextStyle(
-                            color: AppColors.error,
+                          style: TextStyle(
+                            color: colors.error,
                             fontSize: 13,
                             height: 1.4,
                           ),
@@ -256,27 +264,27 @@ class _SignupScreenState extends State<SignupScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.secondarySoft,
+                  color: colors.secondarySoft,
                   borderRadius: BorderRadius.circular(AppRadii.md),
                   border: Border.all(
-                    color: AppColors.secondaryText.withValues(alpha: 0.2),
+                    color: colors.secondaryText.withValues(alpha: 0.25),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
                       LucideIcons.info,
                       size: 18,
-                      color: AppColors.secondaryText,
+                      color: colors.secondaryText,
                     ),
-                    SizedBox(width: 10),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Cadastro ágil: você poderá complementar competências, pretensão salarial e foto no seu Perfil quando quiser.',
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.secondaryText,
+                          color: colors.secondaryText,
                           height: 1.4,
                         ),
                       ),
@@ -315,25 +323,25 @@ class _SignupScreenState extends State<SignupScreen> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(AppRadii.md),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: colors.border),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         LucideIcons.building2,
                         size: 15,
-                        color: AppColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Flexible(
                         child: Text(
                           'Empresa contratante? Acesse o Portal Web do Trabalhaki.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondary,
+                            color: colors.textSecondary,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -355,10 +363,10 @@ class _SignupScreenState extends State<SignupScreen> {
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
+          color: context.colors.textPrimary,
         ),
       ),
     );

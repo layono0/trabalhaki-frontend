@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_mark.dart';
+import '../widgets/theme_toggle_button.dart';
 
 class AuthScreen extends StatelessWidget {
   final void Function(String screen) onNavigate;
@@ -12,8 +13,9 @@ class AuthScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: colors.background,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
@@ -26,8 +28,14 @@ class AuthScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Top brand header
-                  const TrabalhakiBrandMark(iconSize: 38, fontSize: 22),
+                  // Top brand header + Theme Toggle
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      TrabalhakiBrandMark(iconSize: 38, fontSize: 22),
+                      ThemeToggleButton(),
+                    ],
+                  ),
 
                   // Vibrant, concrete job-card preview (replaces empty blurred blobs)
                   Padding(
@@ -39,23 +47,23 @@ class AuthScreen extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Vagas com salário aberto.\nMatch direto com quem contrata.',
                         style: TextStyle(
                           fontSize: 30,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
+                          color: colors.heading,
                           height: 1.12,
                           letterSpacing: -0.9,
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
+                      Text(
                         'Veja a compatibilidade explicada em cada vaga e dê interesse apenas nas oportunidades que fazem sentido para você.',
                         style: TextStyle(
                           fontSize: 15,
                           height: 1.5,
-                          color: AppColors.textSecondary,
+                          color: colors.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 28),
@@ -91,6 +99,7 @@ class AuthScreen extends StatelessWidget {
 class _WelcomeJobPreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -104,8 +113,9 @@ class _WelcomeJobPreviewCard extends StatelessWidget {
             angle: 2.2 * math.pi / 180,
             child: Container(
               decoration: BoxDecoration(
-                color: AppColors.ink,
+                color: colors.isDark ? colors.surfaceMuted : AppColors.ink,
                 borderRadius: BorderRadius.circular(AppRadii.lg),
+                border: colors.isDark ? Border.all(color: colors.borderStrong) : null,
               ),
             ),
           ),
@@ -115,12 +125,12 @@ class _WelcomeJobPreviewCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(AppRadii.lg),
-            border: Border.all(color: AppColors.borderStrong),
+            border: Border.all(color: colors.borderStrong),
             boxShadow: [
               BoxShadow(
-                color: AppColors.ink.withValues(alpha: 0.08),
+                color: Colors.black.withValues(alpha: colors.isDark ? 0.4 : 0.08),
                 blurRadius: 20,
                 offset: const Offset(0, 8),
               ),
@@ -138,7 +148,7 @@ class _WelcomeJobPreviewCard extends StatelessWidget {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: AppColors.ink,
+                          color: colors.isDark ? colors.primary : AppColors.ink,
                           borderRadius: BorderRadius.circular(AppRadii.sm),
                         ),
                         alignment: Alignment.center,
@@ -152,7 +162,7 @@ class _WelcomeJobPreviewCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Column(
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
@@ -160,14 +170,14 @@ class _WelcomeJobPreviewCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.ink,
+                              color: colors.heading,
                             ),
                           ),
                           Text(
                             'Exemplo de vaga',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondary,
+                              color: colors.textSecondary,
                             ),
                           ),
                         ],
@@ -180,24 +190,24 @@ class _WelcomeJobPreviewCard extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.secondarySoft,
+                      color: colors.secondarySoft,
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           LucideIcons.slidersHorizontal,
                           size: 13,
-                          color: AppColors.secondaryText,
+                          color: colors.secondaryText,
                         ),
-                        SizedBox(width: 5),
+                        const SizedBox(width: 5),
                         Text(
                           '94% compatível',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.secondaryText,
+                            color: colors.secondaryText,
                           ),
                         ),
                       ],
@@ -206,23 +216,23 @@ class _WelcomeJobPreviewCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Pessoa Desenvolvedora Flutter Pleno',
                 style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
+                  color: colors.heading,
                   height: 1.2,
                   letterSpacing: -0.4,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'R\$ 8.500 — R\$ 11.000 /mês',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.secondaryText,
+                  color: colors.secondaryText,
                 ),
               ),
               const SizedBox(height: 14),
@@ -230,11 +240,11 @@ class _WelcomeJobPreviewCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _previewChip(LucideIcons.mapPin, 'Remoto'),
-                  _previewChip(LucideIcons.briefcase, 'CLT'),
-                  _skillChip('Flutter'),
-                  _skillChip('Dart'),
-                  _skillChip('REST API'),
+                  _previewChip(colors, LucideIcons.mapPin, 'Remoto'),
+                  _previewChip(colors, LucideIcons.briefcase, 'CLT'),
+                  _skillChip(colors, 'Flutter'),
+                  _skillChip(colors, 'Dart'),
+                  _skillChip(colors, 'REST API'),
                 ],
               ),
             ],
@@ -244,25 +254,25 @@ class _WelcomeJobPreviewCard extends StatelessWidget {
     );
   }
 
-  Widget _previewChip(IconData icon, String label) {
+  Widget _previewChip(AppPalette colors, IconData icon, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: colors.surfaceMuted,
         borderRadius: BorderRadius.circular(AppRadii.sm),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: colors.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: AppColors.textSecondary),
+          Icon(icon, size: 13, color: colors.textSecondary),
           const SizedBox(width: 5),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
         ],
@@ -270,19 +280,19 @@ class _WelcomeJobPreviewCard extends StatelessWidget {
     );
   }
 
-  Widget _skillChip(String label) {
+  Widget _skillChip(AppPalette colors, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.primarySoft,
+        color: colors.primarySoft,
         borderRadius: BorderRadius.circular(AppRadii.sm),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: AppColors.primary,
+          color: colors.isDark ? colors.accent : colors.primary,
         ),
       ),
     );

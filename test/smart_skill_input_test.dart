@@ -79,4 +79,34 @@ void main() {
 
     expect(added, ['Observabilidade']);
   });
+
+  testWidgets('SmartSkillInputController commits pending comma-separated skills on save', (
+    tester,
+  ) async {
+    final added = <String>[];
+    final controller = SmartSkillInputController();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SmartSkillInput(
+            controller: controller,
+            selectedSkills: const ['Flutter'],
+            onAddSkill: added.add,
+            onRemoveSkill: (_) {},
+            searchSkills: (_) async => const [],
+          ),
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), 'GraphQL, Docker');
+    await tester.pump();
+
+    final committed = controller.commitPending();
+    await tester.pumpAndSettle();
+
+    expect(committed, ['GraphQL', 'Docker']);
+    expect(added, ['GraphQL', 'Docker']);
+  });
 }

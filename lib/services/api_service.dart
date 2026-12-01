@@ -534,6 +534,21 @@ class ApiService {
     }
   }
 
+  Future<void> deleteConversation(String matchId) async {
+    final url = Uri.parse('$_baseUrl/matches/$matchId/chat');
+    try {
+      final response = await _client
+          .delete(url, headers: _headers())
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode != 204 && response.statusCode != 200) {
+        throw _buildHttpException(response);
+      }
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw ApiException('Não foi possível excluir a conversa: $e');
+    }
+  }
+
   // ==========================================
   // CANDIDATE PROFILE
   // ==========================================

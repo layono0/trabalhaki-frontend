@@ -34,9 +34,7 @@ class CompanyProfile {
   });
 
   String get location => "$city, $state".trim().replaceAll(RegExp(r'^,\s*|,\s*$'), '');
-  String get displayLogo => (logoUrl != null && logoUrl!.isNotEmpty)
-      ? logoUrl!
-      : "https://images.unsplash.com/photo-1549923746-c502d488b3ea?w=100&h=100&fit=crop&auto=format";
+  String get displayLogo => (logoUrl != null && logoUrl!.isNotEmpty) ? logoUrl! : '';
 
   factory CompanyProfile.fromJson(Map<String, dynamic> json) {
     return CompanyProfile(

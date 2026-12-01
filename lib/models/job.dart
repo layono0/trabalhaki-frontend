@@ -145,14 +145,12 @@ class Job {
     }
 
     final logoUrl = (raw['companyLogoUrl'] ?? raw['logo'])?.toString();
-    final defaultLogo =
-        "https://images.unsplash.com/photo-1549923746-c502d488b3ea?w=100&h=100&fit=crop&auto=format";
 
     return Job(
       id: raw['id']?.toString() ?? '',
       title: raw['title']?.toString() ?? 'Vaga sem título',
       company: (raw['companyName'] ?? raw['company'])?.toString() ?? 'Empresa',
-      logo: (logoUrl != null && logoUrl.isNotEmpty) ? logoUrl : defaultLogo,
+      logo: (logoUrl != null && logoUrl.isNotEmpty) ? logoUrl : '',
       location: loc,
       type: modalityStr,
       salary: salaryStr,
@@ -164,7 +162,7 @@ class Job {
       description: raw['description']?.toString() ?? '',
       benefits: bList,
       postedAt: postedStr,
-      requirements: reqs.isNotEmpty ? reqs : ["Java", "Spring Boot", "Git"],
+      requirements: reqs,
       differentials: diffs,
       compatibilityScore: score,
       companyId: raw['companyId'] is int ? raw['companyId'] : int.tryParse(raw['companyId']?.toString() ?? ''),
@@ -185,6 +183,9 @@ class MatchItem {
   final String? candidateName;
   final String? candidatePhotoUrl;
   final int? compatibilityScore;
+  final String? processStatus;
+  final String? jobStatus;
+  final bool conversationClosed;
 
   const MatchItem({
     required this.id,
@@ -197,7 +198,36 @@ class MatchItem {
     this.candidateName,
     this.candidatePhotoUrl,
     this.compatibilityScore,
+    this.processStatus,
+    this.jobStatus,
+    this.conversationClosed = false,
   });
+
+  bool get isClosed =>
+      conversationClosed ||
+      jobStatus == 'CLOSED' ||
+      processStatus == 'REJECTED' ||
+      processStatus == 'WITHDRAWN' ||
+      processStatus == 'APPROVED';
+
+  bool get isMessagingBlocked =>
+      jobStatus == 'CLOSED' ||
+      processStatus == 'REJECTED' ||
+      processStatus == 'WITHDRAWN';
+
+  String get closedReasonLabel {
+    if (jobStatus == 'CLOSED') return 'Vaga encerrada';
+    switch (processStatus) {
+      case 'REJECTED':
+        return 'Processo encerrado';
+      case 'WITHDRAWN':
+        return 'Desistência registrada';
+      case 'APPROVED':
+        return 'Processo aprovado';
+      default:
+        return 'Conversa encerrada';
+    }
+  }
 
   factory MatchItem.fromJson(Map<String, dynamic> json) {
     String dateStr = json['date']?.toString() ?? '';
@@ -213,16 +243,21 @@ class MatchItem {
       dateStr = 'Match recente';
     }
 
-    final defaultLogo =
-        "https://images.unsplash.com/photo-1549923746-c502d488b3ea?w=100&h=100&fit=crop&auto=format";
     final rawLogo = (json['companyLogoUrl'] ?? json['logo'])?.toString();
+    final procStatus = json['processStatus']?.toString().toUpperCase();
+    final jStatus = json['jobStatus']?.toString().toUpperCase();
+    final closedFlag = json['conversationClosed'] == true ||
+        jStatus == 'CLOSED' ||
+        procStatus == 'REJECTED' ||
+        procStatus == 'WITHDRAWN' ||
+        procStatus == 'APPROVED';
 
     return MatchItem(
       id: json['id']?.toString() ?? '',
       jobId: json['jobId']?.toString() ?? '',
       company: (json['companyName'] ?? json['company'])?.toString() ?? 'Empresa parceira',
       title: (json['jobTitle'] ?? json['title'])?.toString() ?? 'Vaga em aberto',
-      logo: (rawLogo != null && rawLogo.isNotEmpty) ? rawLogo : defaultLogo,
+      logo: (rawLogo != null && rawLogo.isNotEmpty) ? rawLogo : '',
       date: dateStr,
       candidateId: json['candidateId']?.toString(),
       candidateName: json['candidateName']?.toString(),
@@ -230,6 +265,9 @@ class MatchItem {
       compatibilityScore: json['compatibilityScore'] is int
           ? json['compatibilityScore']
           : int.tryParse(json['compatibilityScore']?.toString() ?? ''),
+      processStatus: procStatus,
+      jobStatus: jStatus,
+      conversationClosed: closedFlag,
     );
   }
 }

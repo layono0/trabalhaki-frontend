@@ -361,9 +361,9 @@ class _VagasTabState extends State<VagasTab> {
                             ? 'Confirmando seu interesse…'
                             : 'Suas vagas de interesse ficam em Curtidas.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                     ],
@@ -378,17 +378,23 @@ class _VagasTabState extends State<VagasTab> {
     },
   );
 
-  Widget _filterLabel(String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-    decoration: BoxDecoration(
-      color: AppColors.primary.withValues(alpha: 0.07),
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(color: AppColors.primary, fontSize: 13),
-    ),
-  );
+  Widget _filterLabel(String text) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: colors.primarySoft,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: colors.isDark ? colors.accent : colors.primary,
+          fontSize: 13,
+        ),
+      ),
+    );
+  }
 
   Widget _buildDeck() {
     if (widget.isLoading) {
@@ -413,10 +419,10 @@ class _VagasTabState extends State<VagasTab> {
       );
     }
     if (widget.isSubmitting && widget.jobs.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           'Registrando seu interesse…',
-          style: TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: context.colors.textSecondary),
         ),
       );
     }
